@@ -49,6 +49,11 @@ public class BlockEditActivity extends SheetActivity {
                         Block.delete(this, b.id);
                         finish();
                     })));
+            final Subject sub = Subject.get(this, b.subjectId);
+            if (sub != null) {
+                body.addView(Forms.button(this, "حذف مادة «" + sub.name + "» بكل جلساتها", true, v ->
+                        SubjectsActivity.confirmDelete(this, sub, this::finish)));
+            }
         }
     }
 

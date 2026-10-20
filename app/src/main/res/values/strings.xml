@@ -20,4 +20,5 @@
     <string name="cd_sound">الصوت</string>
     <string name="cd_reset">إعادة</string>
     <string name="cd_play">تشغيل</string>
+    <string name="cd_delete">حذف</string>
 </resources>

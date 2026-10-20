@@ -53,8 +53,8 @@ public class PlanPrefsActivity extends SheetActivity {
         Ui.addRow(g2, Ui.row(this, R.drawable.ic_flag, R.color.bad, "هدف الدراسة باليوم", Fmt.n(this, Fmt.dur(Store.i(this, "p_goal", 180))), true, v -> pickNumber("هدف اليوم", "p_goal", 180, GOALS, false)), true);
 
         LinearLayout g3 = addGroup();
-        Ui.addRow(g3, Ui.row(this, R.drawable.ic_palette, R.color.violet, "تصميم العرض", STYLES[Math.max(0, Math.min(3, Store.i(this, "p_style", 0)))], true, v ->
-                Pick.choose(this, "تصميم العرض", STYLES, Store.i(this, "p_style", 0), w -> {
+        Ui.addRow(g3, Ui.row(this, R.drawable.ic_palette, R.color.violet, "تصميم العرض", STYLES[Math.max(0, Math.min(3, Store.i(this, "p_style", 1)))], true, v ->
+                Pick.choose(this, "تصميم العرض", STYLES, Store.i(this, "p_style", 1), w -> {
                     Store.putI(this, "p_style", w);
                     render();
                 })), true);
@@ -67,6 +67,7 @@ public class PlanPrefsActivity extends SheetActivity {
         body.addView(Forms.primary(this, "ابنِ البرنامج الآن", v -> {
             PlanTab.build(this);
         }));
+        body.addView(Forms.button(this, "ابنِ برنامجي خطوة بخطوة", false, v -> startActivity(new android.content.Intent(this, WizardActivity.class))));
         body.addView(Ui.footnote(this, "البناء بيستبدل الجلسات التلقائية فقط. محاضراتك وجلساتك اليدوية بتبقى متل ما هي. المواد الصعبة والمواد القريب امتحانها بتاخد وقت أكتر."));
     }
 

@@ -6,9 +6,9 @@
         <aapt:attr name="android:animation">
             <set android:ordering="together">
                 <objectAnimator android:duration="760" android:interpolator="@interpolator/ios_spring"
-                    android:propertyName="scaleX" android:valueFrom="0.72" android:valueTo="0.86" android:valueType="floatType" />
+                    android:propertyName="scaleX" android:valueFrom="0.80" android:valueTo="1.0" android:valueType="floatType" />
                 <objectAnimator android:duration="760" android:interpolator="@interpolator/ios_spring"
-                    android:propertyName="scaleY" android:valueFrom="0.72" android:valueTo="0.86" android:valueType="floatType" />
+                    android:propertyName="scaleY" android:valueFrom="0.80" android:valueTo="1.0" android:valueType="floatType" />
             </set>
         </aapt:attr>
     </target>

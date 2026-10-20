@@ -71,6 +71,27 @@ final class Subject {
         write(c, list);
     }
 
+    /** Removes the subject together with its sessions in the plan and its exams; tasks stay but lose the subject. */
+    static void deleteCascade(Context c, int id) {
+        for (Block b : Block.all(c)) if (b.subjectId == id) Block.delete(c, b.id);
+        for (Exam e : Exam.all(c)) if (e.subjectId == id) Exam.delete(c, e.id);
+        for (Task t : Task.all(c)) {
+            if (t.subjectId == id) {
+                t.subjectId = 0;
+                Task.save(c, t);
+            }
+        }
+        if (Pomo.subject(c) == id) Store.putI(c, "t_subject", 0);
+        delete(c, id);
+    }
+
+    /** How many plan sessions (lectures and study) belong to the subject. */
+    static int blockCount(Context c, int id) {
+        int n = 0;
+        for (Block b : Block.all(c)) if (b.subjectId == id) n++;
+        return n;
+    }
+
     private static void write(Context c, List<Subject> list) {
         JSONArray a = new JSONArray();
         try {

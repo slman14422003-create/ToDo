@@ -2,12 +2,14 @@ package com.todo.app;
 
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -40,23 +42,47 @@ public class SubjectsActivity extends SheetActivity {
 
     private void render() {
         body.removeAllViews();
-        List<Subject> subs = Subject.all(this);
         LinearLayout g = addGroup();
-        for (Subject s : subs) {
-            final Subject sub = s;
-            LinearLayout r = Ui.row(this, 0, R.color.accent, s.name, new String[]{"سهلة", "متوسطة", "صعبة"}[Math.max(0, Math.min(2, s.weight - 1))], true,
-                    v -> edit(this, sub, id -> { }));
-            Ui.addRow(g, r, false);
-            TextView name = r.findViewById(R.id.row_title);
-            if (name != null) name.setCompoundDrawablePadding(Ui.dp(this, 10));
-            GradientDrawable dot = Ui.oval(s.color);
-            dot.setSize(Ui.dp(this, 14), Ui.dp(this, 14));
-            if (name != null) name.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
-        }
+        addRows(this, g);
         LinearLayout add = Ui.row(this, R.drawable.ic_add, R.color.accent, "إضافة مادة", null, false, v -> edit(this, null, id -> { }));
         LinearLayout g2 = addGroup();
         Ui.addRow(g2, add, true);
-        if (subs.isEmpty()) body.addView(Ui.footnote(this, "أضف موادك حتى تقدر تربط الجلسات والمهام والبرنامج فيها."));
+        if (Subject.all(this).isEmpty()) body.addView(Ui.footnote(this, "أضف موادك حتى تقدر تربط الجلسات والمهام والبرنامج فيها."));
+        else body.addView(Ui.footnote(this, "اضغط على المادة لتعديلها، أو على سلة المهملات لحذفها."));
+    }
+
+    /** Subject rows, each with a visible delete button (also used by the setup wizard). */
+    static void addRows(final Context c, LinearLayout g) {
+        final String[] weights = {"سهلة", "متوسطة", "صعبة"};
+        for (Subject s : Subject.all(c)) {
+            final Subject sub = s;
+            LinearLayout r = Ui.row(c, 0, R.color.accent, s.name, weights[Math.max(0, Math.min(2, s.weight - 1))], false,
+                    v -> edit(c, sub, id -> { }));
+            TextView name = r.findViewById(R.id.row_title);
+            if (name != null) {
+                name.setCompoundDrawablePadding(Ui.dp(c, 10));
+                GradientDrawable dot = Ui.oval(s.color);
+                dot.setSize(Ui.dp(c, 14), Ui.dp(c, 14));
+                name.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
+            }
+            ImageButton del = Ui.iconButton(c, R.drawable.ic_delete, R.string.cd_delete, false, v -> confirmDelete(c, sub, null));
+            del.setImageTintList(ColorStateList.valueOf(Ui.color(c, R.color.bad)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40));
+            lp.setMarginStart(Ui.dp(c, 6));
+            r.addView(del, lp);
+            Ui.addRow(g, r, false);
+        }
+    }
+
+    static void confirmDelete(final Context c, final Subject s, final Runnable after) {
+        int n = Subject.blockCount(c, s.id);
+        String msg = n > 0
+                ? Fmt.n(c, "بتنحذف المادة مع " + n + " من جلساتها ومحاضراتها بالبرنامج ومواعيد امتحاناتها. المهام بتبقى بدون مادة.")
+                : "بتنحذف المادة ومواعيد امتحاناتها. المهام بتبقى بدون مادة.";
+        Pick.confirm(c, "حذف «" + s.name + "»", msg, "حذف", () -> {
+            Subject.deleteCascade(c, s.id);
+            if (after != null) after.run();
+        });
     }
 
     /** Dialog to add or edit a subject; {@code done} gets the saved id, or -1 when it was deleted. */
@@ -105,8 +131,7 @@ public class SubjectsActivity extends SheetActivity {
         AlertDialog.Builder b = new Dlg(c).setTitle(existing == null ? "مادة جديدة" : "تعديل المادة").setView(box)
                 .setPositiveButton("حفظ", null).setNegativeButton(R.string.cancel, null);
         if (existing != null) {
-            b.setNeutralButton("حذف", (d, w) -> Pick.confirm(c, "حذف المادة", "بتنحذف المادة من القائمة (المهام والبرنامج بتبقى).", "حذف", () -> {
-                Subject.delete(c, s.id);
+            b.setNeutralButton("حذف", (d, w) -> confirmDelete(c, s, () -> {
                 if (done != null) done.on(-1);
             }));
         }

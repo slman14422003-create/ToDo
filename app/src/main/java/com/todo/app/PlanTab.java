@@ -3,6 +3,7 @@ package com.todo.app;
 import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -52,19 +53,26 @@ final class PlanTab extends TabView {
 
     private void menu() {
         final Context c = getContext();
-        String[] items = {"محاضرة جديدة", "جلسة دراسة جديدة", "امتحان جديد", "ابنِ البرنامج تلقائياً", "امسح الجلسات التلقائية"};
+        String[] items = {"ابنِ برنامجي خطوة بخطوة", "جلسة دراسة جديدة", "محاضرة جديدة", "امتحان جديد", "موادي (إضافة وحذف)",
+                "تحديث الجلسات تلقائياً", "امسح الجلسات التلقائية"};
         Pick.choose(c, "إضافة", items, -1, w -> {
             switch (w) {
                 case 0:
-                    editBlock(0, Block.LECTURE);
+                    c.startActivity(new Intent(c, WizardActivity.class));
                     break;
                 case 1:
                     editBlock(0, Block.STUDY);
                     break;
                 case 2:
-                    addExam(c);
+                    editBlock(0, Block.LECTURE);
                     break;
                 case 3:
+                    addExam(c);
+                    break;
+                case 4:
+                    c.startActivity(new Intent(c, SubjectsActivity.class));
+                    break;
+                case 5:
                     build(c);
                     break;
                 default:
@@ -83,7 +91,7 @@ final class PlanTab extends TabView {
         int n = Planner.generate(c);
         if (n < 0) {
             Ui.toast(c, "أضف موادك أول");
-            c.startActivity(new Intent(c, SubjectsActivity.class));
+            c.startActivity(new Intent(c, WizardActivity.class));
         } else if (n == 0) {
             Ui.toast(c, "ما لقيت أوقات فاضية، غيّر تفضيلات البرنامج");
         } else {
@@ -125,7 +133,7 @@ final class PlanTab extends TabView {
         final Context c = getContext();
         content.removeAllViews();
         List<Block> blocks = Block.sorted(c);
-        int style = Math.max(0, Math.min(3, Store.i(c, "p_style", 0)));
+        int style = Math.max(0, Math.min(3, Store.i(c, "p_style", 1)));
 
         List<Exam> exams = Exam.upcoming(c);
         if (blocks.isEmpty()) {
@@ -159,9 +167,8 @@ final class PlanTab extends TabView {
                     "أضف موادك وامتحاناتك، والتطبيق بيرتّب لك أسبوعك حسب وقتك.");
             e.setPadding(Ui.dp(c, 40), Ui.dp(c, 40), Ui.dp(c, 40), Ui.dp(c, 10));
             content.addView(e, new LinearLayout.LayoutParams(-1, -2));
-            content.addView(Forms.primary(c, "ابنِ برنامجي", v -> build(c)));
-            content.addView(Forms.button(c, "إضافة موادي", false, v -> c.startActivity(new Intent(c, SubjectsActivity.class))));
-            content.addView(Forms.button(c, "تفضيلات البرنامج", false, v -> c.startActivity(new Intent(c, PlanPrefsActivity.class))));
+            content.addView(Forms.primary(c, "ابنِ برنامجي خطوة بخطوة", v -> c.startActivity(new Intent(c, WizardActivity.class))));
+            content.addView(Forms.button(c, "جولة سريعة بالتطبيق", false, v -> c.startActivity(new Intent(c, IntroActivity.class))));
             return;
         }
 
@@ -206,7 +213,10 @@ final class PlanTab extends TabView {
         row.setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 8), Ui.dp(c, 8));
         int today = Fmt.dow(System.currentTimeMillis());
         for (final int d : Fmt.ORDER) {
-            TextView chip = Ui.chipView(c, Fmt.DAYS[d] + (d == today ? " •" : ""), v -> {
+            int cnt = 0;
+            for (Block b : blocks) if (b.day == d) cnt++;
+            String label = Fmt.DAYS[d] + (d == today ? " •" : "") + (cnt > 0 ? Fmt.n(c, "  " + cnt) : "");
+            TextView chip = Ui.chipView(c, label, v -> {
                 selDay = d;
                 refresh();
             });
@@ -218,13 +228,20 @@ final class PlanTab extends TabView {
         }
         hs.addView(row);
         content.addView(hs, new LinearLayout.LayoutParams(-1, -2));
-        boolean any = false;
+        int sessions = 0, minutes = 0;
         for (Block b : blocks) {
             if (b.day != selDay) continue;
-            any = true;
+            sessions++;
+            if (b.type != Block.LECTURE && b.type != Block.OTHER) minutes += b.end - b.start;
+        }
+        if (sessions > 0) {
+            content.addView(Ui.footnote(c, Fmt.n(c, Fmt.DAYS[selDay] + ": " + sessions + (sessions <= 2 ? " بند" : " بنود") + (minutes > 0 ? " · دراسة " + Fmt.dur(minutes) : ""))));
+        }
+        for (Block b : blocks) {
+            if (b.day != selDay) continue;
             content.addView(blockCard(c, b));
         }
-        if (!any) content.addView(Ui.footnote(c, "ما في شي بهالنهار، يوم راحة أو أضف جلسة."));
+        if (sessions == 0) content.addView(Ui.footnote(c, "ما في شي بهالنهار، يوم راحة أو أضف جلسة من زر +."));
     }
 
     private void renderTimeline(Context c, List<Block> blocks) {
@@ -339,12 +356,22 @@ final class PlanTab extends TabView {
             ImageButton play = Ui.iconButton(c, R.drawable.ic_play_fill, R.string.cd_play, true, v -> startBlock(b));
             row.addView(play, new LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40)));
         }
+        ImageButton del = Ui.iconButton(c, R.drawable.ic_delete, R.string.cd_delete, false, v -> deleteBlock(b));
+        del.setImageTintList(ColorStateList.valueOf(Ui.color(c, R.color.bad)));
+        row.addView(del, new LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40)));
         row.setOnClickListener(v -> editBlock(b.id, b.type));
         Ui.ripple(c, row);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(Ui.dp(c, 16), Ui.dp(c, 4), Ui.dp(c, 16), Ui.dp(c, 4));
         row.setLayoutParams(lp);
         return row;
+    }
+
+    /** Deletes a block at once and offers to bring it back. */
+    private void deleteBlock(final Block b) {
+        final Context c = getContext();
+        Block.delete(c, b.id);
+        host.undo("انحذف من البرنامج", () -> Block.save(c, b));
     }
 
     private void startBlock(Block b) {

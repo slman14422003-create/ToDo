@@ -88,6 +88,12 @@ final class MoreTab extends TabView {
                 Store.b(c, "sound", true), (b, on) -> Store.putB(c, "sound", on)), true);
         content.addView(g3);
 
+        content.addView(Ui.sectionTitle(c, "المساعدة"));
+        LinearLayout gh = Ui.group(c);
+        Ui.addRow(gh, Ui.row(c, R.drawable.ic_calendar, R.color.accent, "ابنِ برنامجي خطوة بخطوة", null, true, v -> open(WizardActivity.class)), true);
+        Ui.addRow(gh, Ui.row(c, R.drawable.ic_play_fill, R.color.ok, "جولة تعريفية (٣٠ ثانية)", null, true, v -> open(IntroActivity.class)), true);
+        content.addView(gh);
+
         content.addView(Ui.sectionTitle(c, "المظهر"));
         LinearLayout g4 = Ui.group(c);
         int cur = 0;

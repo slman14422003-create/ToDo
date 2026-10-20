@@ -133,6 +133,12 @@ public class MainActivity extends BaseActivity implements TabView.Host {
 
         showTab(NavBar.TIMER, false);
         if (savedInstanceState == null) handle(getIntent());
+        if (savedInstanceState == null && !Store.b(this, "intro_done", false)) {
+            // first launch: the animated welcome follows the splash
+            ui.postDelayed(() -> {
+                if (!isFinishing()) Ui.openZoom(this, new Intent(this, IntroActivity.class));
+            }, 1100);
+        }
 
         if (Build.VERSION.SDK_INT >= 33 && !Store.b(this, "asked_notif", false)
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
