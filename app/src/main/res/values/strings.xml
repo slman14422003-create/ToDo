@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ToDo</string>
+    <string name="nav_timer">المؤقت</string>
+    <string name="nav_tasks">المهام</string>
+    <string name="nav_plan">البرنامج</string>
+    <string name="nav_alerts">التنبيهات</string>
+    <string name="nav_more">المزيد</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="theme_auto">تلقائي</string>
+    <string name="cancel">إلغاء</string>
+    <string name="am">ص</string>
+    <string name="pm">م</string>
+    <string name="cd_strict">الوضع الصارم</string>
+    <string name="cd_stats">إحصائياتي</string>
+    <string name="cd_add">إضافة</string>
+    <string name="cd_prefs">تفضيلات</string>
+    <string name="cd_back">رجوع</string>
+    <string name="cd_sound">الصوت</string>
+    <string name="cd_reset">إعادة</string>
+    <string name="cd_play">تشغيل</string>
+</resources>
