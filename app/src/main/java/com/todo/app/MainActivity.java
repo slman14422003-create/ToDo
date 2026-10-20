@@ -186,11 +186,12 @@ public class MainActivity extends BaseActivity implements TabView.Host {
         for (int k = 0; k < tabs.length; k++) tabs[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
         tabs[i].refresh();
         tabs[i].animate().cancel();
-        if (animate && prev != i) {
-            float dir = i > prev ? -1f : 1f;   // right-to-left layout: next tabs slide in from the left
+        if (animate && prev != i && Anim.level(this) != Anim.OFF) {
+            // the tab fades in while its content rises in step by step; no full-screen slide (cheap on weak GPUs)
+            tabs[i].setTranslationX(0f);
             tabs[i].setAlpha(0f);
-            tabs[i].setTranslationX(dir * Ui.dp(this, 26));
-            tabs[i].animate().alpha(1f).translationX(0f).setStartDelay(0).setDuration(Anim.D_MED).setInterpolator(Anim.OUT).start();
+            tabs[i].animate().alpha(1f).setStartDelay(0).setDuration(Anim.dur(this, Anim.D_SHORT)).setInterpolator(Anim.OUT).start();
+            tabs[i].playEnter();
         } else {
             tabs[i].setAlpha(1f);
             tabs[i].setTranslationX(0f);

@@ -49,6 +49,11 @@ final class PlanTab extends TabView {
         sv.smoothScrollTo(0, 0);
     }
 
+    @Override
+    ViewGroup enterTarget() {
+        return content;
+    }
+
     // ------------------------------------------------------------------ menu
 
     private void menu() {

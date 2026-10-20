@@ -34,6 +34,8 @@ abstract class SheetActivity extends BaseActivity {
         scroll.addView(body, new ViewGroup.LayoutParams(-1, -2));
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         setContentView(root);
+        // the first frame draws whatever onCreate put into the body; later rebuilds (render()) stay still
+        Anim.stagger(body, 90L);
     }
 
     protected LinearLayout addGroup() {

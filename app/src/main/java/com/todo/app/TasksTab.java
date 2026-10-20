@@ -18,11 +18,15 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DefaultItemAnimator;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.SimpleItemAnimator;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 
 /** The task list: tick to finish, tap to edit, swipe to delete (with undo), play to study it with the timer. */
@@ -33,6 +37,8 @@ final class TasksTab extends TabView {
     private final Adapter adapter = new Adapter();
     private final List<Task> items = new ArrayList<>();
     private int filter;
+    private String stamp = "";
+    private boolean wasEmpty = true;
 
     TasksTab(Context c, Host h) {
         super(c, h);
@@ -72,8 +78,45 @@ final class TasksTab extends TabView {
     }
 
     @Override
+    ViewGroup enterTarget() {
+        return rv;
+    }
+
+    /** Item animations follow the motion level: none, short, or the normal length. */
+    private void applyMotion() {
+        int lv = Anim.level(getContext());
+        if (lv == Anim.OFF) {
+            if (rv.getItemAnimator() != null) rv.setItemAnimator(null);
+            return;
+        }
+        if (rv.getItemAnimator() == null) rv.setItemAnimator(new DefaultItemAnimator());
+        RecyclerView.ItemAnimator a = rv.getItemAnimator();
+        if (a instanceof SimpleItemAnimator) ((SimpleItemAnimator) a).setSupportsChangeAnimations(false);
+        long d = lv == Anim.FULL ? 260L : 150L;
+        a.setAddDuration(d);
+        a.setRemoveDuration(d);
+        a.setMoveDuration(d);
+        a.setChangeDuration(d);
+    }
+
+    /** Anything that changes how every row reads without changing the task itself (day, digits, subject names and colours). */
+    private String displayStamp(Context c) {
+        int h = 7;
+        for (Subject s : Subject.all(c)) h = 31 * h + s.name.hashCode() + s.color;
+        Calendar cal = Calendar.getInstance();
+        return cal.get(Calendar.YEAR) + ":" + cal.get(Calendar.DAY_OF_YEAR) + ":" + Store.b(c, "hindi", false) + ":" + h;
+    }
+
+    private static boolean sameContent(Task a, Task b) {
+        return a.done == b.done && a.priority == b.priority && a.subjectId == b.subjectId && a.due == b.due
+                && a.hasTime == b.hasTime && a.estimate == b.estimate && a.spent == b.spent && a.title.equals(b.title);
+    }
+
+    @Override
     void refresh() {
         Context c = getContext();
+        applyMotion();
+        final List<Task> before = new ArrayList<>(items);
         List<Task> all = Task.sorted(c);
         items.clear();
         int open = 0;
@@ -97,9 +140,40 @@ final class TasksTab extends TabView {
             if (keep) items.add(t);
         }
         header.setSubtitle(open == 0 ? "كل مهامك منجزة" : Fmt.n(c, open + " مهمة متبقية"));
-        empty.setVisibility(items.isEmpty() ? VISIBLE : GONE);
-        rv.setVisibility(items.isEmpty() ? INVISIBLE : VISIBLE);
-        adapter.notifyDataSetChanged();
+        boolean nowEmpty = items.isEmpty();
+        empty.setVisibility(nowEmpty ? VISIBLE : GONE);
+        rv.setVisibility(nowEmpty ? INVISIBLE : VISIBLE);
+        if (nowEmpty && !wasEmpty) Anim.popIn(empty);
+        wasEmpty = nowEmpty;
+
+        String now = displayStamp(c);
+        if (!now.equals(stamp) || before.isEmpty()) {
+            stamp = now;
+            adapter.notifyDataSetChanged();
+            return;
+        }
+        // only what really changed is animated: ticked tasks glide to the end, new ones fade in, deleted ones close up
+        DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override
+            public int getOldListSize() {
+                return before.size();
+            }
+
+            @Override
+            public int getNewListSize() {
+                return items.size();
+            }
+
+            @Override
+            public boolean areItemsTheSame(int o, int n) {
+                return before.get(o).id == items.get(n).id;
+            }
+
+            @Override
+            public boolean areContentsTheSame(int o, int n) {
+                return sameContent(before.get(o), items.get(n));
+            }
+        }, true).dispatchUpdatesTo(adapter);
     }
 
     @Override
@@ -229,6 +303,7 @@ final class TasksTab extends TabView {
             vh.check.setBackground(ring);
             vh.check.setOnClickListener(v -> {
                 Ui.tick(v);
+                if (!t.done) Anim.checkPop(v);
                 Task.setDone(c, t.id, !t.done);
             });
             vh.play.setVisibility(t.done ? GONE : VISIBLE);

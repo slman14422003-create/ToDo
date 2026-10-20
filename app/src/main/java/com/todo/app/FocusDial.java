@@ -21,6 +21,10 @@ final class FocusDial extends View {
     private final RectF oval = new RectF();
     private final RectF inner = new RectF();
     private float progress;
+    private SweepGradient shader;
+    private float shaderP = -1f;
+    private float shaderCx, shaderCy;
+    private int shaderAccent;
     private int accent;
     private int tickColor;
     private int hubBg;
@@ -108,8 +112,15 @@ final class FocusDial extends View {
             inner.set(cx - rin, cy - rin, cx + rin, cy + rin);
             band.setStrokeWidth(bw);
             float p = Math.max(progress, 0.01f);
-            band.setShader(new SweepGradient(cx, cy,
-                    new int[]{Ui.alpha(accent, 0x58), accent, accent}, new float[]{0f, p, 1f}));
+            if (shader == null || Math.abs(p - shaderP) > 0.01f || shaderCx != cx || shaderCy != cy || shaderAccent != accent) {
+                shader = new SweepGradient(cx, cy,
+                        new int[]{Ui.alpha(accent, 0x58), accent, accent}, new float[]{0f, p, 1f});
+                shaderP = p;
+                shaderCx = cx;
+                shaderCy = cy;
+                shaderAccent = accent;
+            }
+            band.setShader(shader);
             cv.save();
             cv.rotate(-90f, cx, cy);
             cv.drawArc(inner, 0f, sweep, true, fan);

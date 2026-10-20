@@ -141,6 +141,7 @@ public class SubjectsActivity extends SheetActivity {
             String n = name.getText().toString().trim();
             if (n.isEmpty()) {
                 Ui.toast(c, "اكتب اسم المادة");
+                Anim.shake(name);
                 return;
             }
             s.name = n;

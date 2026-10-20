@@ -24,8 +24,9 @@ public class StatsActivity extends SheetActivity {
 
         LinearLayout hero = Ui.group(this);
         hero.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16));
-        TextView big = Ui.text(this, Fmt.n(this, Fmt.dur(today)), 34, R.color.text_primary);
+        TextView big = Ui.text(this, "", 34, R.color.text_primary);
         big.setTypeface(Ui.light());
+        Anim.countUp(big, today, m -> Fmt.n(this, Fmt.dur(m)));
         hero.addView(big);
         hero.addView(Ui.text(this, Fmt.n(this, "من هدفك اليومي " + Fmt.dur(goal)), 14, R.color.text_secondary));
         hero.addView(progress(Math.min(1f, today / (float) Math.max(1, goal)), today >= goal));
@@ -56,6 +57,7 @@ public class StatsActivity extends SheetActivity {
         }
         bars.set(v, labels, goal);
         chart.addView(bars);
+        bars.animateIn();
         body.addView(chart);
 
         Map<Integer, Integer> by = StudyLog.bySubject(this, 7);
@@ -91,6 +93,7 @@ public class StatsActivity extends SheetActivity {
         track.setBackground(Ui.rect(Ui.color(this, R.color.neutral_soft), Ui.dpf(this, 4)));
         View fill = new View(this);
         fill.setBackground(Ui.rect(color, Ui.dpf(this, 4)));
+        Anim.fillX(fill);
         track.addView(fill, new LinearLayout.LayoutParams(0, -1, Math.max(0.02f, f)));
         View rest = new View(this);
         track.addView(rest, new LinearLayout.LayoutParams(0, -1, Math.max(0.0001f, 1f - f)));

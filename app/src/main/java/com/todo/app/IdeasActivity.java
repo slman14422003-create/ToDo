@@ -42,9 +42,13 @@ public class IdeasActivity extends SheetActivity {
         g0.addView(e);
         body.addView(Forms.primary(this, "إضافة", v -> {
             String t = e.getText().toString().trim();
-            if (t.isEmpty()) return;
+            if (t.isEmpty()) {
+                Anim.shake(e);
+                return;
+            }
             add(this, t);
             render();
+            Anim.stagger(body);
         }));
         JSONArray a = Store.array(this, Store.IDEAS);
         if (a.length() == 0) {

@@ -42,6 +42,11 @@ final class MoreTab extends TabView {
         sv.smoothScrollTo(0, 0);
     }
 
+    @Override
+    ViewGroup enterTarget() {
+        return content;
+    }
+
     private void open(Class<?> cls) {
         Context c = getContext();
         c.startActivity(new Intent(c, cls));
@@ -113,7 +118,16 @@ final class MoreTab extends TabView {
                 }), true);
         Ui.addRow(g4, Ui.switchRow(c, R.drawable.ic_vibrate, R.color.ok, "اهتزاز لمسي", null,
                 Store.haptics(c), (b, on) -> Store.setHaptics(c, on)), true);
+        final String[] motionNames = {"تلقائي", "كاملة", "خفيفة", "بدون"};
+        final int motionCur = Math.max(0, Math.min(3, Store.i(c, "motion", Anim.MOTION_AUTO)));
+        Ui.addRow(g4, Ui.row(c, R.drawable.ic_sliders, R.color.info, "الحركات", motionNames[motionCur], true,
+                v -> Pick.choose(c, "الحركات", motionNames, motionCur, w -> {
+                    Store.putI(c, "motion", w);
+                    Anim.resetLevel();
+                    Bus.changed();
+                })), true);
         content.addView(g4);
+        content.addView(Ui.footnote(c, "التلقائي بيخفّف الحركات لحاله على الأجهزة الضعيفة ولما تشغّل توفير الطاقة. اختار «خفيفة» أو «بدون» إذا الجهاز بطيء."));
 
         content.addView(Ui.sectionTitle(c, "الأذونات"));
         LinearLayout g5 = Ui.group(c);

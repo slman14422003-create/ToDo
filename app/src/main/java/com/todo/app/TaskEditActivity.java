@@ -171,6 +171,7 @@ public class TaskEditActivity extends SheetActivity {
         String name = title.getText().toString().trim();
         if (name.isEmpty()) {
             Ui.toast(this, "اكتب عنوان المهمة");
+            Anim.shake(title);
             title.requestFocus();
             return;
         }

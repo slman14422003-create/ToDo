@@ -152,6 +152,7 @@ public class StrictActivity extends BaseActivity {
         el.topMargin = Ui.dp(this, 8);
         root.addView(exit, el);
         setContentView(root);
+        Anim.stagger(root, 150L);
 
         try {
             WindowInsetsControllerCompat ic = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());

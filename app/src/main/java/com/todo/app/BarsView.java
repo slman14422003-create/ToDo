@@ -1,5 +1,6 @@
 package com.todo.app;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -12,6 +13,8 @@ final class BarsView extends View {
     private int[] values = new int[7];
     private String[] labels = new String[7];
     private int goal = 120;
+    private float grow = 1f;
+    private ValueAnimator anim;
 
     BarsView(Context c) {
         super(c);
@@ -23,6 +26,33 @@ final class BarsView extends View {
         labels = l;
         this.goal = goal;
         invalidate();
+    }
+
+    /** Bars rise from the baseline once; weak devices and "off" show them at full height straight away. */
+    void animateIn() {
+        if (anim != null) anim.cancel();
+        if (Anim.level(getContext()) != Anim.FULL) {
+            grow = 1f;
+            invalidate();
+            return;
+        }
+        grow = 0f;
+        anim = ValueAnimator.ofFloat(0f, 1f);
+        anim.setStartDelay(200);
+        anim.setDuration(Anim.D_LONG + 300);
+        anim.setInterpolator(Anim.OUT);
+        anim.addUpdateListener(a -> {
+            grow = (Float) a.getAnimatedValue();
+            invalidate();
+        });
+        anim.start();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (anim != null) anim.cancel();
+        grow = 1f;
+        super.onDetachedFromWindow();
     }
 
     @Override
@@ -51,7 +81,7 @@ final class BarsView extends View {
             float cx = w - slot * (i + 0.5f);
             int val = values[i];
             float bw = slot * 0.46f;
-            float h = (bottom - top) * val / max;
+            float h = (bottom - top) * val / max * grow;
             RectF r = new RectF(cx - bw / 2f, bottom - Math.max(h, Ui.dpf(c, 3)), cx + bw / 2f, bottom);
             boolean today = i == 6;
             p.setColor(val >= goal ? Ui.color(c, R.color.ok) : today ? Ui.color(c, R.color.accent) : Ui.alpha(Ui.color(c, R.color.accent), 0x70));
@@ -59,7 +89,7 @@ final class BarsView extends View {
             p.setColor(Ui.color(c, today ? R.color.text_primary : R.color.text_secondary));
             p.setTextSize(Ui.dpf(c, 11));
             cv.drawText(labels[i], cx, getHeight() - Ui.dpf(c, 6), p);
-            if (val > 0) {
+            if (val > 0 && grow > 0.85f) {
                 p.setTextSize(Ui.dpf(c, 10));
                 p.setColor(Ui.color(c, R.color.text_secondary));
                 cv.drawText(Fmt.n(c, String.valueOf(val)), cx, r.top - Ui.dpf(c, 4), p);

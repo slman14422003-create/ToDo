@@ -1,6 +1,7 @@
 package com.todo.app;
 
 import android.content.Context;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
@@ -17,6 +18,7 @@ final class AlertsTab extends TabView {
     private final Header header;
     private final ScrollView sv;
     private final LinearLayout content;
+    private long keepUntil;
 
     AlertsTab(Context c, Host h) {
         super(c, h);
@@ -40,13 +42,24 @@ final class AlertsTab extends TabView {
     }
 
     @Override
-    void refresh() {
-        final Context c = getContext();
-        content.removeAllViews();
-        List<AlertItem> list = AlertItem.all(c);
+    ViewGroup enterTarget() {
+        return content;
+    }
+
+    private void subtitle(Context c, List<AlertItem> list) {
         int on = 0;
         for (AlertItem a : list) if (a.enabled) on++;
         header.setSubtitle(list.isEmpty() ? "ما في تنبيهات" : Fmt.n(c, on + " شغّالة من " + list.size()));
+    }
+
+    @Override
+    void refresh() {
+        final Context c = getContext();
+        List<AlertItem> list = AlertItem.all(c);
+        subtitle(c, list);
+        // a switch the user just flipped is already right; rebuilding would cut its sliding animation
+        if (SystemClock.uptimeMillis() < keepUntil) return;
+        content.removeAllViews();
 
         content.addView(Ui.sectionTitle(c, "قوالب سريعة (اضغط للإضافة)"));
         HorizontalScrollView hs = new HorizontalScrollView(c);
@@ -74,6 +87,7 @@ final class AlertsTab extends TabView {
                     a.type == AlertItem.AT_TIME ? R.color.bad : R.color.info,
                     a.title.isEmpty() ? "تنبيه" : a.title, a.when(c), a.enabled, (btn, isOn) -> {
                         item.enabled = isOn;
+                        keepUntil = SystemClock.uptimeMillis() + 450;
                         AlertItem.save(c, item);
                     });
             row.setOnClickListener(v -> host.editAlert(item.id));

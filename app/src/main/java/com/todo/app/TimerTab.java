@@ -39,6 +39,7 @@ final class TimerTab extends TabView {
     private final ImageButton playBtn;
     private final ImageButton bellBtn;
     private final ImageButton resetBtn;
+    private final LinearLayout stack;
 
     private int presetMode = -1;
     private int lastKind = -1;
@@ -49,7 +50,7 @@ final class TimerTab extends TabView {
         @Override
         public void run() {
             frame();
-            if (Pomo.state(getContext()) == Pomo.RUNNING && isShown()) ui.postDelayed(this, 33);
+            if (Pomo.state(getContext()) == Pomo.RUNNING && isShown()) ui.postDelayed(this, frameGap());
         }
     };
 
@@ -72,6 +73,7 @@ final class TimerTab extends TabView {
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setPadding(Ui.dp(c, 20), Ui.dp(c, 2), Ui.dp(c, 20), Ui.dp(c, 12));
         sv.addView(col, new ViewGroup.LayoutParams(-1, -2));
+        stack = col;
 
         banner = Ui.text(c, "جلسة صارمة جارية — اضغط للرجوع إليها", 14, R.color.on_accent);
         banner.setGravity(Gravity.CENTER);
@@ -215,7 +217,17 @@ final class TimerTab extends TabView {
         phrase(false);
         ui.removeCallbacks(frameRun);
         frame();
-        if (st == Pomo.RUNNING && isShown()) ui.postDelayed(frameRun, 33);
+        if (st == Pomo.RUNNING && isShown()) ui.postDelayed(frameRun, frameGap());
+    }
+
+    /** Redraw gap of the dial while running: 30 fps normally, 10 fps on weak devices (the hand moves a fraction of a degree). */
+    private long frameGap() {
+        return Anim.level(getContext()) == Anim.FULL ? 33L : 100L;
+    }
+
+    @Override
+    ViewGroup enterTarget() {
+        return stack;
     }
 
     private void frame() {
