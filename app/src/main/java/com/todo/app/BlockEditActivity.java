@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 
+import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 
 /** Add / edit a lecture or a study block (sheet). */
@@ -12,6 +14,8 @@ public class BlockEditActivity extends SheetActivity {
     private Block b;
     private LinearLayout rows;
     private EditText note;
+    private boolean isNew;
+    private int daysMask;
 
     @Override
     protected void onCreate(Bundle s) {
@@ -26,7 +30,16 @@ public class BlockEditActivity extends SheetActivity {
                 b.start = 9 * 60;
                 b.end = 10 * 60 + 30;
             }
+            int d = getIntent().getIntExtra("day", 0);
+            int st = getIntent().getIntExtra("start", -1);
+            if (d >= Calendar.SUNDAY && d <= Calendar.SATURDAY) b.day = d;
+            if (st >= 0) {
+                b.start = st;
+                b.end = Math.min(24 * 60 - 1, st + (b.type == Block.LECTURE ? 90 : 60));
+            }
         }
+        isNew = ex == null;
+        daysMask = 1 << (b.day - 1);
         build(ex == null ? "إضافة للبرنامج" : "تعديل", "إلغاء", v -> finish(), "حفظ", v -> save());
 
         LinearLayout g0 = addGroup();
@@ -61,7 +74,7 @@ public class BlockEditActivity extends SheetActivity {
         rows.removeAllViews();
         Subject sub = Subject.get(this, b.subjectId);
         Ui.addRow(rows, Ui.row(this, R.drawable.ic_tag, R.color.indigo, "المادة", sub == null ? "بدون" : sub.name, true, v -> pickSubject()), true);
-        Ui.addRow(rows, Ui.row(this, R.drawable.ic_calendar, R.color.warn, "اليوم", Fmt.DAYS[b.day], true, v -> pickDay()), true);
+        Ui.addRow(rows, Ui.row(this, R.drawable.ic_calendar, R.color.warn, isNew ? "الأيام" : "اليوم", daysText(), true, v -> pickDay()), true);
         Ui.addRow(rows, Ui.row(this, R.drawable.ic_sun, R.color.ok, "من", Fmt.minOfDay(this, b.start), true, v -> pickTime(true)), true);
         Ui.addRow(rows, Ui.row(this, R.drawable.ic_moon, R.color.info, "إلى", Fmt.minOfDay(this, b.end), true, v -> pickTime(false)), true);
     }
@@ -92,7 +105,41 @@ public class BlockEditActivity extends SheetActivity {
         });
     }
 
+    private String daysText() {
+        if (!isNew) return Fmt.DAYS[b.day];
+        StringBuilder sb = new StringBuilder();
+        for (int d : Fmt.ORDER) {
+            if ((daysMask & (1 << (d - 1))) == 0) continue;
+            if (sb.length() > 0) sb.append("، ");
+            sb.append(Fmt.DAYS_SHORT[d]);
+        }
+        return sb.toString();
+    }
+
     private void pickDay() {
+        if (isNew) {
+            final String[] names = new String[7];
+            final boolean[] on = new boolean[7];
+            for (int i = 0; i < 7; i++) {
+                names[i] = Fmt.DAYS[Fmt.ORDER[i]];
+                on[i] = (daysMask & (1 << (Fmt.ORDER[i] - 1))) != 0;
+            }
+            new Dlg(this).setTitle("الأيام").setMultiChoiceItems(names, on, (d, i, checked) -> on[i] = checked)
+                    .setPositiveButton("تم", (d, w) -> {
+                        int m = 0;
+                        for (int i = 0; i < 7; i++) if (on[i]) m |= 1 << (Fmt.ORDER[i] - 1);
+                        if (m == 0) m = 1 << (b.day - 1);
+                        daysMask = m;
+                        for (int dd : Fmt.ORDER) {
+                            if ((m & (1 << (dd - 1))) != 0) {
+                                b.day = dd;
+                                break;
+                            }
+                        }
+                        buildRows();
+                    }).setNegativeButton(R.string.cancel, null).show();
+            return;
+        }
         String[] names = new String[7];
         int cur = 0;
         for (int i = 0; i < 7; i++) {
@@ -101,6 +148,7 @@ public class BlockEditActivity extends SheetActivity {
         }
         Pick.choose(this, "اليوم", names, cur, w -> {
             b.day = Fmt.ORDER[w];
+            daysMask = 1 << (b.day - 1);
             buildRows();
         });
     }
@@ -126,8 +174,41 @@ public class BlockEditActivity extends SheetActivity {
             return;
         }
         b.note = note.getText().toString().trim();
-        b.gen = false;
-        Block.save(this, b);
+        String clash = clashWith();
+        if (clash != null) {
+            Pick.confirm(this, "تعارض بالوقت", "هالوقت بيتداخل مع «" + clash + "». بدك تحفظ رغم هيك؟", "حفظ", this::commit);
+            return;
+        }
+        commit();
+    }
+
+    private String clashWith() {
+        for (Block o : Block.all(this)) {
+            if (o.id == b.id) continue;
+            if ((daysMask & (1 << (o.day - 1))) == 0) continue;
+            if (o.start < b.end && b.start < o.end) return o.title(this);
+        }
+        return null;
+    }
+
+    private void commit() {
+        List<Integer> days = new ArrayList<>();
+        for (int d : Fmt.ORDER) if ((daysMask & (1 << (d - 1))) != 0) days.add(d);
+        if (!isNew || days.size() <= 1) {
+            Block.save(this, b);
+            finish();
+            return;
+        }
+        for (int d : days) {
+            Block x = new Block();
+            x.day = d;
+            x.start = b.start;
+            x.end = b.end;
+            x.subjectId = b.subjectId;
+            x.type = b.type;
+            x.note = b.note;
+            Block.save(this, x);
+        }
         finish();
     }
 }

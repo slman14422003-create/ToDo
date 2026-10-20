@@ -1,7 +1,6 @@
 package com.todo.app;
 
 import android.content.Context;
-import android.text.format.DateFormat;
 
 import java.util.Calendar;
 
@@ -20,7 +19,7 @@ final class Fmt {
     }
 
     static boolean is24(Context c) {
-        return DateFormat.is24HourFormat(c);
+        return Store.b(c, "time24", false);
     }
 
     static String hm(Context c, int h, int m) {
@@ -28,6 +27,13 @@ final class Fmt {
         int hh = h % 12;
         if (hh == 0) hh = 12;
         return hh + ":" + two(m) + " " + c.getString(h < 12 ? R.string.am : R.string.pm);
+    }
+
+    static String hourLabel(Context c, int h) {
+        if (is24(c)) return n(c, two(h) + ":00");
+        int hh = h % 12;
+        if (hh == 0) hh = 12;
+        return n(c, hh + " " + c.getString(h < 12 ? R.string.am : R.string.pm));
     }
 
     static String minOfDay(Context c, int min) {

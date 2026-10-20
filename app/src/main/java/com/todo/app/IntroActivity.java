@@ -106,7 +106,7 @@ public class IntroActivity extends BaseActivity {
 
         cta = new LinearLayout(this);
         cta.setOrientation(LinearLayout.VERTICAL);
-        TextView build = Forms.primary(this, "ابنِ برنامجي الآن", v -> {
+        TextView build = Forms.primary(this, "ابدأ ببرنامجك", v -> {
             finish();
             startActivity(new Intent(this, WizardActivity.class));
         });

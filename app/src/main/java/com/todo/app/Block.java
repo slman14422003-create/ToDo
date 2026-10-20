@@ -23,7 +23,6 @@ final class Block {
     int subjectId;
     int type = STUDY;
     String note = "";
-    boolean gen;                    // produced by the planner (replaced when the plan is rebuilt)
 
     static List<Block> all(Context c) {
         List<Block> out = new ArrayList<>();
@@ -39,7 +38,6 @@ final class Block {
             b.subjectId = o.optInt("sb");
             b.type = o.optInt("t", STUDY);
             b.note = o.optString("n");
-            b.gen = o.optBoolean("g");
             out.add(b);
         }
         return out;
@@ -90,7 +88,7 @@ final class Block {
         Sched.cancel(c, Sched.K_BLOCK, id);
     }
 
-    /** Replaces the whole list in one write (used by the planner). */
+    /** Replaces the whole list in one write. */
     static void replaceAll(Context c, List<Block> list) {
         for (Block b : all(c)) Sched.cancel(c, Sched.K_BLOCK, b.id);
         for (Block b : list) if (b.id == 0) b.id = Store.nextId(c);
@@ -110,7 +108,6 @@ final class Block {
                 o.put("sb", b.subjectId);
                 o.put("t", b.type);
                 o.put("n", b.note);
-                o.put("g", b.gen);
                 a.put(o);
             }
         } catch (JSONException ignored) {

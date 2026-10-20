@@ -1,10 +1,15 @@
 package com.todo.app;
 
 import android.content.Context;
+import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.text.TextUtils;
 import android.view.View;
 
 /** StandBy faces for the timer: big digits, ring, tick dial and a dim red night face. */
@@ -20,6 +25,14 @@ final class StandByView extends View {
     private String time = "", label = "", sub = "", clock = "";
     private float progress;
     private float dx, dy;
+    private final TextPaint phrasePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint card = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF cardBox = new RectF();
+    private String phrase = "";
+    private StaticLayout phraseLayout;
+    private int phraseLayoutW;
+    private float phraseAlpha;
+    private ValueAnimator phraseAnim;
 
     StandByView(Context c) {
         super(c);
@@ -29,6 +42,78 @@ final class StandByView extends View {
         small.setTextSize(Ui.dpf(c, 17));
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeCap(Paint.Cap.ROUND);
+        phrasePaint.setTextSize(Ui.dpf(c, 17));
+        phrasePaint.setTypeface(Ui.medium());
+    }
+
+    /** The line of the moment shown in a soft card under the face; an empty string hides it. */
+    void setPhrase(String p) {
+        final String next = p == null ? "" : p;
+        if (next.equals(phrase)) return;
+        if (phraseAnim != null) phraseAnim.cancel();
+        if (Anim.level(getContext()) == Anim.OFF) {
+            phrase = next;
+            phraseLayout = null;
+            phraseAlpha = next.isEmpty() ? 0f : 1f;
+            invalidate();
+            return;
+        }
+        final boolean hadText = !phrase.isEmpty() && phraseAlpha > 0f;
+        if (!hadText) {
+            phrase = next;
+            phraseLayout = null;
+            fadePhrase(phraseAlpha, next.isEmpty() ? 0f : 1f, 450, null);
+            return;
+        }
+        fadePhrase(phraseAlpha, 0f, 260, () -> {
+            phrase = next;
+            phraseLayout = null;
+            if (!next.isEmpty()) fadePhrase(0f, 1f, 420, null);
+        });
+    }
+
+    private void fadePhrase(float from, float to, long ms, final Runnable end) {
+        phraseAnim = ValueAnimator.ofFloat(from, to);
+        phraseAnim.setDuration(ms);
+        phraseAnim.addUpdateListener(a -> {
+            phraseAlpha = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        if (end != null) {
+            phraseAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+                private boolean cancelled;
+
+                @Override
+                public void onAnimationCancel(android.animation.Animator animation) {
+                    cancelled = true;
+                }
+
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    if (!cancelled) end.run();
+                }
+            });
+        }
+        phraseAnim.start();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (phraseAnim != null) phraseAnim.cancel();
+        super.onDetachedFromWindow();
+    }
+
+    private StaticLayout phraseLayout(int width) {
+        if (phraseLayout == null || phraseLayoutW != width) {
+            phraseLayoutW = width;
+            phraseLayout = StaticLayout.Builder.obtain(phrase, 0, phrase.length(), phrasePaint, width)
+                    .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                    .setMaxLines(2)
+                    .setEllipsize(TextUtils.TruncateAt.END)
+                    .setLineSpacing(0f, 1.1f)
+                    .build();
+        }
+        return phraseLayout;
     }
 
     int style() {
@@ -82,9 +167,19 @@ final class StandByView extends View {
         if (w <= 0 || h <= 0) return;
         Context ctx = getContext();
         float cx = w / 2f, cy = h / 2f;
+        boolean night = style == NIGHT;
+        float padX = Ui.dpf(ctx, 20), padY = Ui.dpf(ctx, 12);
+        float cardW = Math.min(w * 0.88f, Ui.dpf(ctx, 560));
+        StaticLayout pl = null;
+        float reserve = 0f;
+        if (!phrase.isEmpty()) {
+            pl = phraseLayout((int) (cardW - padX * 2));
+            reserve = pl.getHeight() + padY * 2 + Ui.dpf(ctx, 20);
+        }
+        float k = reserve > 0f ? Math.max(0.6f, (h - reserve) / h) : 1f;
         c.save();
         c.translate(dx, dy);
-        boolean night = style == NIGHT;
+        c.scale(k, k, cx, 0f);
         int dim = night ? 0x99FF453A : GREY;
         line(c, clock, cx, h * 0.07f, dim, 18);
         switch (style) {
@@ -139,5 +234,27 @@ final class StandByView extends View {
             }
         }
         c.restore();
+        if (pl != null && phraseAlpha > 0.01f) {
+            float cardH = pl.getHeight() + padY * 2;
+            float top = h - Ui.dpf(ctx, 14) - cardH;
+            cardBox.set(cx - cardW / 2f + dx, top + dy, cx + cardW / 2f + dx, top + cardH + dy);
+            int a = Math.round(255 * phraseAlpha);
+            card.setStyle(Paint.Style.FILL);
+            card.setColor((night ? 0x14FF453A : 0x1AFFFFFF) & 0x00FFFFFF | (Math.round(((night ? 0x14 : 0x1A)) * phraseAlpha) << 24));
+            c.drawRoundRect(cardBox, Ui.dpf(ctx, 20), Ui.dpf(ctx, 20), card);
+            card.setStyle(Paint.Style.STROKE);
+            card.setStrokeWidth(Ui.hairPx(ctx));
+            card.setColor((night ? 0x44FF453A : 0x33FFFFFF) & 0x00FFFFFF | (Math.round((night ? 0x44 : 0x33) * phraseAlpha) << 24));
+            c.drawRoundRect(cardBox, Ui.dpf(ctx, 20), Ui.dpf(ctx, 20), card);
+            card.setStyle(Paint.Style.FILL);
+            card.setColor((night ? RED : ORANGE) & 0x00FFFFFF | (a << 24));
+            float bw = Ui.dpf(ctx, 22), bh = Ui.dpf(ctx, 3);
+            c.drawRoundRect(cx + dx - bw / 2f, cardBox.top + Ui.dpf(ctx, 7), cx + dx + bw / 2f, cardBox.top + Ui.dpf(ctx, 7) + bh, bh, bh, card);
+            phrasePaint.setColor((night ? 0xFFFF6A5F : 0xFFFFFFFF) & 0x00FFFFFF | (Math.round(0xE6 * phraseAlpha) << 24));
+            c.save();
+            c.translate(cardBox.left + padX, cardBox.top + padY + Ui.dpf(ctx, 3));
+            pl.draw(c);
+            c.restore();
+        }
     }
 }

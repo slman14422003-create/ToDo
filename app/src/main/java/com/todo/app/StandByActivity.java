@@ -192,6 +192,8 @@ public class StandByActivity extends BaseActivity {
         String clock = new SimpleDateFormat(Fmt.is24(this) ? "HH:mm" : "h:mm", Locale.getDefault()).format(new Date(now));
         face.setData(Fmt.n(this, t), Pomo.MODES[Math.max(0, Math.min(2, Pomo.mode(this)))], Fmt.n(this, sub), Fmt.n(this, clock),
                 st == Pomo.IDLE ? 0f : Pomo.progress(this));
+        boolean focusRun = st == Pomo.RUNNING && Pomo.mode(this) == Pomo.FOCUS;
+        face.setPhrase(focusRun && Phrases.sarcasmOn(this) ? Phrases.sarcasm() : "");
         if (now - shiftAt > 60000L) {
             shiftAt = now;
             float m = Ui.dpf(this, 8);

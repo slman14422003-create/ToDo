@@ -163,7 +163,7 @@ final class MoreTab extends TabView {
 
         content.addView(Ui.sectionTitle(c, "المساعدة"));
         LinearLayout gh = Ui.group(c);
-        Ui.addRow(gh, Ui.row(c, R.drawable.ic_calendar, R.color.accent, "ابنِ برنامجي خطوة بخطوة", null, true, v -> open(WizardActivity.class)), true);
+        Ui.addRow(gh, Ui.row(c, R.drawable.ic_calendar, R.color.accent, "إعداد المواد والمحاضرات", null, true, v -> open(WizardActivity.class)), true);
         Ui.addRow(gh, Ui.row(c, R.drawable.ic_play_fill, R.color.ok, "جولة تعريفية (٣٠ ثانية)", null, true, v -> open(IntroActivity.class)), true);
         content.addView(gh);
 
@@ -182,6 +182,11 @@ final class MoreTab extends TabView {
         Ui.addRow(g4, Ui.switchRow(c, R.drawable.ic_list, R.color.accent, "الأرقام الهندية (٠١٢٣)", null,
                 Store.b(c, "hindi", false), (b, on) -> {
                     Store.putB(c, "hindi", on);
+                    Bus.changed();
+                }), true);
+        Ui.addRow(g4, Ui.switchRow(c, R.drawable.ic_clock, R.color.warn, "نظام 24 ساعة", "الافتراضي 12 ساعة (ص / م)",
+                Fmt.is24(c), (b, on) -> {
+                    Store.putB(c, "time24", on);
                     Bus.changed();
                 }), true);
         Ui.addRow(g4, Ui.switchRow(c, R.drawable.ic_vibrate, R.color.ok, "اهتزاز لمسي", null,

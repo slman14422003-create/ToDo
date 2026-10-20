@@ -58,32 +58,33 @@ final class PlanTab extends TabView {
 
     private void menu() {
         final Context c = getContext();
-        String[] items = {"ابنِ برنامجي خطوة بخطوة", "جلسة دراسة جديدة", "محاضرة جديدة", "امتحان جديد", "موادي (إضافة وحذف)",
-                "تحديث الجلسات تلقائياً", "امسح الجلسات التلقائية"};
+        String[] items = {"جلسة دراسة جديدة", "محاضرة جديدة", "امتحان جديد", "موادي (إضافة وحذف)", "مسح كل البرنامج"};
         Pick.choose(c, "إضافة", items, -1, w -> {
             switch (w) {
                 case 0:
-                    c.startActivity(new Intent(c, WizardActivity.class));
-                    break;
-                case 1:
                     editBlock(0, Block.STUDY);
                     break;
-                case 2:
+                case 1:
                     editBlock(0, Block.LECTURE);
                     break;
-                case 3:
+                case 2:
                     addExam(c);
                     break;
-                case 4:
+                case 3:
                     c.startActivity(new Intent(c, SubjectsActivity.class));
                     break;
-                case 5:
-                    build(c);
-                    break;
                 default:
-                    Pick.confirm(c, "مسح الجلسات التلقائية", "المحاضرات والجلسات اللي أضفتها بإيدك بتبقى.", "مسح", () -> Planner.clearGenerated(c));
+                    clearAll(c);
                     break;
             }
+        });
+    }
+
+    private void clearAll(final Context c) {
+        Pick.confirm(c, "مسح كل البرنامج", "كل الجلسات والمحاضرات رح تنمسح. المواد والامتحانات بتبقى.", "مسح", () -> {
+            final List<Block> old = Block.all(c);
+            Block.replaceAll(c, new ArrayList<Block>());
+            host.undo("انمسح البرنامج", () -> Block.replaceAll(c, old));
         });
     }
 
@@ -92,16 +93,10 @@ final class PlanTab extends TabView {
         c.startActivity(new Intent(c, BlockEditActivity.class).putExtra("id", id).putExtra("type", type));
     }
 
-    static void build(Context c) {
-        int n = Planner.generate(c);
-        if (n < 0) {
-            Ui.toast(c, "أضف موادك أول");
-            c.startActivity(new Intent(c, WizardActivity.class));
-        } else if (n == 0) {
-            Ui.toast(c, "ما لقيت أوقات فاضية، غيّر تفضيلات البرنامج");
-        } else {
-            Ui.toast(c, Fmt.n(c, "انبنى البرنامج: " + n + " جلسة بالأسبوع"));
-        }
+    private void editBlockAt(int day, int start, int type) {
+        Context c = getContext();
+        c.startActivity(new Intent(c, BlockEditActivity.class).putExtra("id", 0).putExtra("type", type)
+                .putExtra("day", day).putExtra("start", start));
     }
 
     static void addExam(final Context c) {
@@ -169,10 +164,11 @@ final class PlanTab extends TabView {
 
         if (blocks.isEmpty()) {
             LinearLayout e = Ui.empty(c, R.drawable.ic_calendar, "ما في برنامج لسا",
-                    "أضف موادك وامتحاناتك، والتطبيق بيرتّب لك أسبوعك حسب وقتك.");
+                    "أضف موادك، وبعدين حدّد بنفسك كل مادة وبأي يوم وساعة.");
             e.setPadding(Ui.dp(c, 40), Ui.dp(c, 40), Ui.dp(c, 40), Ui.dp(c, 10));
             content.addView(e, new LinearLayout.LayoutParams(-1, -2));
-            content.addView(Forms.primary(c, "ابنِ برنامجي خطوة بخطوة", v -> c.startActivity(new Intent(c, WizardActivity.class))));
+            content.addView(Forms.primary(c, "أضف جلسة", v -> editBlock(0, Block.STUDY)));
+            content.addView(Forms.button(c, "موادي (إضافة وحذف)", false, v -> c.startActivity(new Intent(c, SubjectsActivity.class))));
             content.addView(Forms.button(c, "جولة سريعة بالتطبيق", false, v -> c.startActivity(new Intent(c, IntroActivity.class))));
             return;
         }
@@ -203,11 +199,21 @@ final class PlanTab extends TabView {
 
     private void renderWeek(Context c, List<Block> blocks) {
         WeekGridView g = new WeekGridView(c);
-        g.setBlocks(blocks, b -> editBlock(b.id, b.type));
+        g.setBlocks(blocks, new WeekGridView.Cb() {
+            @Override
+            public void onBlock(Block b) {
+                editBlock(b.id, b.type);
+            }
+
+            @Override
+            public void onEmpty(int day, int startMinute) {
+                editBlockAt(day, startMinute, Block.STUDY);
+            }
+        });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(Ui.dp(c, 8), 0, Ui.dp(c, 8), 0);
         content.addView(g, lp);
-        content.addView(Ui.footnote(c, "اضغط على أي مربع لتعديله أو حذفه."));
+        content.addView(Ui.footnote(c, "اضغط على مربع لتعديله، أو على خانة فاضية لإضافة جلسة."));
     }
 
     private void renderDay(Context c, List<Block> blocks) {
@@ -246,7 +252,9 @@ final class PlanTab extends TabView {
             if (b.day != selDay) continue;
             content.addView(blockCard(c, b));
         }
-        if (sessions == 0) content.addView(Ui.footnote(c, "ما في شي بهالنهار، يوم راحة أو أضف جلسة من زر +."));
+        if (sessions == 0) content.addView(Ui.footnote(c, "ما في شي بهالنهار، يوم راحة أو أضف جلسة."));
+        final int dayNow = selDay;
+        content.addView(Forms.button(c, "＋ أضف جلسة لهذا اليوم", false, v -> editBlockAt(dayNow, 16 * 60, Block.STUDY)));
     }
 
     private void renderTimeline(Context c, List<Block> blocks) {
