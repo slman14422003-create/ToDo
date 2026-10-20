@@ -65,7 +65,28 @@ final class MoreTab extends TabView {
         Ui.addRow(g1, Ui.row(c, R.drawable.ic_headphones, R.color.info, "أصوات التركيز", noise, true, v -> open(NoiseActivity.class)), true);
         Ui.addRow(g1, Ui.row(c, R.drawable.ic_wind, R.color.ok, "تمرين التنفّس", null, true, v -> open(BreathActivity.class)), true);
         Ui.addRow(g1, Ui.row(c, R.drawable.ic_bulb, R.color.warn, "الأفكار المشتتة", Fmt.n(c, String.valueOf(Store.array(c, Store.IDEAS).length())), true, v -> open(IdeasActivity.class)), true);
+        Ui.addRow(g1, Ui.switchRow(c, R.drawable.ic_moon, R.color.violet, "عدم الإزعاج أثناء التركيز", "بيكتم الإشعارات والمكالمات لحد ما تخلص الجلسة، والمنبّهات بتضل شغالة",
+                Store.b(c, Dnd.K_ON, false), (b, on) -> {
+                    Store.putB(c, Dnd.K_ON, on);
+                    if (on && !Dnd.granted(c)) {
+                        Pick.confirm(c, "صلاحية عدم الإزعاج", "لازم تسمح للتطبيق بالتحكم بوضع عدم الإزعاج.", "فتح الإعدادات", () -> Perms.open(c, Perms.DND));
+                    }
+                }), true);
+        Ui.addRow(g1, Ui.switchRow(c, R.drawable.ic_layers, R.color.accent, "زر العودة فوق التطبيقات", "بالوضع الصارم: بيظهر زر عائم لما تطلع من الجلسة",
+                Store.b(c, Overlay.K_ON, true), (b, on) -> {
+                    Store.putB(c, Overlay.K_ON, on);
+                    if (on && !Perms.ok(c, Perms.OVERLAY)) {
+                        Pick.confirm(c, "العرض فوق التطبيقات", "لازم تسمح للتطبيق يعرض فوق التطبيقات الأخرى.", "فتح الإعدادات", () -> Perms.open(c, Perms.OVERLAY));
+                    }
+                }), true);
         content.addView(g1);
+
+        content.addView(Ui.sectionTitle(c, "أدوات الدراسة"));
+        LinearLayout gt = Ui.group(c);
+        int dueCards = Cards.dueCount(c);
+        Ui.addRow(gt, Ui.row(c, R.drawable.ic_cards, R.color.indigo, "بطاقات المراجعة", dueCards > 0 ? Fmt.n(c, dueCards + " اليوم") : null, true, v -> open(CardsActivity.class)), true);
+        Ui.addRow(gt, Ui.row(c, R.drawable.ic_trophy, R.color.warn, "إنجازاتي", null, true, v -> open(AchievementsActivity.class)), true);
+        content.addView(gt);
 
         content.addView(Ui.sectionTitle(c, "تقدّمي"));
         LinearLayout g2 = Ui.group(c);
@@ -89,6 +110,11 @@ final class MoreTab extends TabView {
                 Store.b(c, "auto_start", false), (b, on) -> Store.putB(c, "auto_start", on)), true);
         Ui.addRow(g3, Ui.switchRow(c, R.drawable.ic_sun, R.color.warn, "إبقاء الشاشة مفتوحة", "أثناء الجلسة",
                 Store.b(c, "keep_on", true), (b, on) -> Store.putB(c, "keep_on", on)), true);
+        Ui.addRow(g3, Ui.switchRow(c, R.drawable.ic_bulb, R.color.warn, "العبارات الساخرة", "جملة ساخرة بإيموجي تتغيّر كل ٥ دقايق أثناء التركيز",
+                Phrases.sarcasmOn(c), (b, on) -> {
+                    Store.putB(c, "sarcasm", on);
+                    Bus.changed();
+                }), true);
         Ui.addRow(g3, Ui.switchRow(c, R.drawable.ic_volume, R.color.bad, "صوت نهاية الجلسة", "بالإغلاق بتصير اهتزاز فقط",
                 Store.b(c, "sound", true), (b, on) -> Store.putB(c, "sound", on)), true);
         content.addView(g3);
@@ -173,27 +199,10 @@ final class MoreTab extends TabView {
 
         content.addView(Ui.sectionTitle(c, "الأذونات"));
         LinearLayout g5 = Ui.group(c);
-        Ui.addRow(g5, Ui.row(c, R.drawable.ic_bell, R.color.bad, "إعدادات الإشعارات", null, true, v -> {
-            try {
-                c.startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()));
-            } catch (Throwable t) {
-                Ui.toast(c, "ما قدرت أفتح الإعدادات");
-            }
-        }), true);
-        Ui.addRow(g5, Ui.row(c, R.drawable.ic_alarm, R.color.warn, "المنبّهات الدقيقة", null, true, v -> {
-            try {
-                if (Build.VERSION.SDK_INT >= 31) {
-                    c.startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + c.getPackageName())));
-                } else {
-                    Ui.toast(c, "مفعّلة تلقائياً على جهازك");
-                }
-            } catch (Throwable t) {
-                Ui.toast(c, "ما قدرت أفتح الإعدادات");
-            }
-        }), true);
+        Ui.addRow(g5, Ui.row(c, R.drawable.ic_shield, R.color.accent, "مركز الأذونات", Fmt.n(c, Perms.granted(c) + " / " + Perms.COUNT), true, v -> open(PermsActivity.class)), true);
         content.addView(g5);
         LinearLayout ga = Ui.group(c);
-        Ui.addRow(ga, Ui.row(c, R.drawable.ic_flag, R.color.accent, "حول التطبيق", null, true, v -> open(AboutActivity.class)), true);
+        Ui.addRow(ga, Ui.row(c, R.drawable.ic_flag, R.color.accent, "حول التطبيق", Updater.hasNew(c) ? "تحديث جديد" : null, true, v -> open(AboutActivity.class)), true);
         content.addView(Ui.sectionTitle(c, "عن التطبيق"));
         content.addView(ga);
         content.addView(Ui.footnote(c, "ToDo · رفيقك بالدراسة · تطوير المعالج الفيزيائي سلمان"));

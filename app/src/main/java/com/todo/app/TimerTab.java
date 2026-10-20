@@ -299,8 +299,14 @@ final class TimerTab extends TabView {
         else if (st == Pomo.IDLE) kind = mode == Pomo.FOCUS ? Phrases.IDLE : Phrases.BREAK;
         else kind = mode == Pomo.FOCUS ? Phrases.STUDY : Phrases.BREAK;
         long now = System.currentTimeMillis();
-        if (!force && kind == lastKind && now - phraseAt < 12000) return;
-        final String p = Phrases.random(kind, lastPhrase);
+        final String p;
+        if (kind == Phrases.STUDY && st == Pomo.RUNNING && Phrases.sarcasmOn(c)) {
+            p = Phrases.sarcasm();
+            if (!force && p.equals(lastPhrase)) return;
+        } else {
+            if (!force && kind == lastKind && now - phraseAt < 12000) return;
+            p = Phrases.random(kind, lastPhrase);
+        }
         boolean first = lastPhrase == null;
         lastKind = kind;
         lastPhrase = p;

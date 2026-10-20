@@ -1,5 +1,7 @@
 package com.todo.app;
 
+import android.content.Context;
+
 import java.util.Random;
 
 /** The lines shown under the timer: study nudges (some of them jokes), break lines, pause lines and strict-mode scolding. */
@@ -161,6 +163,9 @@ final class Phrases {
     };
 
     static final String[] SCOLD_LINES = {
+            "ليش طلعت؟ مو عاجبك المؤقت بعني؟ \uD83D\uDE12⏱️",
+            "رحت تتفرّج؟ بالهنا.. والعلامة بالشفا \uD83D\uDCC9\uD83D\uDE0F",
+            "شو أهم من الدراسة؟ قلّي أنا بسمع \uD83D\uDC42\uD83D\uDE44",
             "ولك وين رايح؟ ارجع ادرس!",
             "المؤقت لسا شغّال.. وانت لسا برّا؟",
             "شفتك! ارجع للتطبيق حالاً",
@@ -193,6 +198,66 @@ final class Phrases {
             "جاهز للجلسة الجاية؟",
             "الدراسة بتناديك",
     };
+
+    static final String[] SARCASM_LINES = {
+            "ليش عم تتطلع؟ مو عاجبك بعني؟ \uD83D\uDE12",
+            "شو؟ الكتاب مو على ذوقك؟ \uD83E\uDDD0\uD83D\uDCD6",
+            "برافو عليك، بتفتح الكتاب وبتحلم.. موهبة \uD83D\uDC4F\uD83D\uDE34",
+            "أكيد، السكرول رح يجيبلك شهادة \uD83D\uDCF1\uD83C\uDF93",
+            "لا تستعجل يا عبقري، الامتحان لسا بكرا \uD83D\uDE44",
+            "عم تدرس ولا عم تعمل ديكور قدام الكتاب؟ \uD83D\uDDBC️\uD83D\uDE0F",
+            "ولا يهمك، العلامات رح تنزل لحالها \uD83D\uDCC9\uD83D\uDE0C",
+            "إي طبعاً، مراجعة ثلاث ساعات بدقيقتين.. أسطورة \uD83E\uDD21",
+            "هاد تركيزك؟ حتى السمكة بتركّز أكتر \uD83D\uDC1F",
+            "ما شاء الله عالتركيز، غمّضت عيونك ولا شو؟ \uD83D\uDE34\uD83D\uDC40",
+            "الموبايل مشتاقلك؟ ارجع للكتاب \uD83D\uDCF5",
+            "كمّل كمّل، المعدّل ما عنده مشكلة ينزل \uD83C\uDFA2",
+            "شو يا فنان، عم تتأمل بالسقف؟ \uD83C\uDFE0\uD83E\uDDD8",
+            "حاسس حالك عبقري؟ أثبتلي بصفحة وحدة \uD83E\uDDE0\uD83D\uDE0F",
+            "بعدك عم تقرا نفس السطر؟ حبيت السطر؟ \uD83D\uDD01\uD83D\uDC98",
+            "الدكتور مبسوط منك.. لأنو ما شافك \uD83D\uDE43",
+            "لا تتعب حالك، العلامات بتوصل بالبريد \uD83D\uDCEC\uD83D\uDE02",
+            "ركّز! لا الحظ ولا الواسطة رح ينقذوك \uD83C\uDF40\uD83D\uDEAB",
+            "نص ساعة دراسة ونص ساعة تفكير بالأكل؟ حاسب \uD83C\uDF55\uD83D\uDE0B",
+            "الأحلام حلوة بس الورقة بدها جواب ✍️\uD83D\uDCAD",
+            "ما بدك تنجح؟ قلّي لأرتاح أنا كمان \uD83D\uDE2E",
+            "إنت بطل.. بتفتح التطبيق وبتروح تتفرّج على تيك توك \uD83C\uDFC6\uD83D\uDCF1",
+            "عادي، الحياة قصيرة.. بس الامتحان أقصر ⏳\uD83D\uDE2C",
+            "كل هالذكاء وعم تضيّعه ببوست؟ \uD83D\uDE14\uD83D\uDCF2",
+            "حلو هالسرحان، شو عم تحل؟ لغز الكون؟ \uD83C\uDF0C\uD83E\uDD14",
+            "الكرسي مرتاح؟ حاسب تصير جزء منه \uD83E\uDE91\uD83D\uDE02",
+            "الدراسة عم تهرب منك ولا إنت منها؟ \uD83C\uDFC3\uD83D\uDCA8",
+            "أي أي، بعد خمس دقايق بتبلش.. نفس الكذبة كل مرة \uD83E\uDD25",
+            "عم تتطلع بالساعة؟ الوقت ما رح يمشي أسرع \uD83D\uDD50\uD83D\uDE12",
+            "الملخص ما رح يقرا حاله، يلا \uD83D\uDCDD\uD83D\uDC49",
+            "هالصفحة ما عملتلك شي، ليش هيك نظرتك؟ \uD83D\uDE05\uD83D\uDCC4",
+            "تعبان؟ مسكين.. والامتحان؟ مبسوط؟ \uD83E\uDD71\uD83D\uDCCB",
+            "عنجد عم تحاول تدرس؟ مأثّر.. كمّل \uD83E\uDD79\uD83D\uDC4F",
+            "في ناس عم تدرس بجد وإنت عم تتفلسف \uD83E\uDD37",
+            "خلص تفلسف وقلّب الصفحة \uD83D\uDCD6\uD83D\uDC48",
+            "ولا كلمة دخلت راسك؟ عادي، الفراغ مريح \uD83D\uDD73️\uD83D\uDE42",
+            "كل ما تتطلع بالموبايل علامة بتبكي \uD83D\uDE2D\uD83D\uDCC9",
+            "عم تفكر بشي مهم؟ مثل شو؟ الغدا؟ \uD83C\uDF7D️",
+            "الشاطرين بيدرسوا قبل بكرا.. وإنت؟ \uD83D\uDD70️\uD83D\uDE0F",
+    };
+
+    private static final long SARCASM_MS = 5 * 60000L;
+
+    static boolean sarcasmOn(Context c) {
+        return Store.b(c, "sarcasm", true);
+    }
+
+    private static int sarcasmIndex(long bucket) {
+        return new Random(bucket * 2654435761L).nextInt(SARCASM_LINES.length);
+    }
+
+    /** The sarcastic line of the moment: it changes every five minutes, the same on every screen. */
+    static String sarcasm() {
+        long bucket = System.currentTimeMillis() / SARCASM_MS;
+        int i = sarcasmIndex(bucket);
+        if (i == sarcasmIndex(bucket - 1)) i = (i + 1) % SARCASM_LINES.length;
+        return SARCASM_LINES[i];
+    }
 
     static String random(int kind, String avoid) {
         String[] src;

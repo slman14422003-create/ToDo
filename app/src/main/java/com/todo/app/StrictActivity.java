@@ -178,6 +178,7 @@ public class StrictActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         if (ended) return;
+        Overlay.hide();
         if (leaving) {
             leaving = false;
             Sched.cancel(this, Sched.K_NAG, 1);
@@ -203,6 +204,7 @@ public class StrictActivity extends BaseActivity {
         leaving = true;
         Pomo.addDistraction(this);
         Sched.exact(this, System.currentTimeMillis() + 8000L, Sched.K_NAG, 1);
+        Overlay.show(this);
     }
 
     private void frame() {
@@ -224,6 +226,14 @@ public class StrictActivity extends BaseActivity {
 
     private void showPhrase(boolean force) {
         long now = System.currentTimeMillis();
+        if (Phrases.sarcasmOn(this)) {
+            String sar = Phrases.sarcasm();
+            if (!force && sar.equals(lastPhrase)) return;
+            phraseAt = now;
+            lastPhrase = sar;
+            phrase.setText(sar);
+            return;
+        }
         if (!force && now - phraseAt < 12000) return;
         phraseAt = now;
         lastPhrase = Phrases.random(Phrases.STUDY, lastPhrase);
@@ -245,6 +255,7 @@ public class StrictActivity extends BaseActivity {
         if (ended) return;
         ended = true;
         ui.removeCallbacksAndMessages(null);
+        Overlay.hide();
         Sched.cancel(this, Sched.K_NAG, 1);
         Notif.cancelNag(this);
         try {

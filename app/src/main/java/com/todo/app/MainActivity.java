@@ -141,6 +141,8 @@ public class MainActivity extends BaseActivity implements TabView.Host {
             }, 1100);
         }
 
+        Updater.background(this);
+
         if (Build.VERSION.SDK_INT >= 33 && !Store.b(this, "asked_notif", false)
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             Store.putB(this, "asked_notif", true);

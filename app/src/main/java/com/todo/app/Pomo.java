@@ -115,6 +115,7 @@ final class Pomo {
         Sched.exact(c, end, Sched.K_POMO, 1);
         Notif.cancelDone(c);
         Notif.running(c);
+        if (mode(c) == FOCUS) Dnd.engage(c);
         Bus.changed();
     }
 
@@ -123,6 +124,7 @@ final class Pomo {
         Store.putL(c, "t_rem", remaining(c));
         Store.putI(c, "t_state", PAUSED);
         Sched.cancel(c, Sched.K_POMO, 1);
+        Dnd.release(c);
         Notif.running(c);
         Bus.changed();
     }
@@ -137,6 +139,7 @@ final class Pomo {
         Sched.cancel(c, Sched.K_NAG, 1);
         Notif.cancelRunning(c);
         Notif.cancelNag(c);
+        Dnd.release(c);
         Store.putI(c, "t_state", IDLE);
         Store.putB(c, "t_strict", false);
         Store.putI(c, "t_dist", 0);
@@ -162,6 +165,7 @@ final class Pomo {
         Sched.cancel(c, Sched.K_NAG, 1);
         Notif.cancelNag(c);
         Notif.cancelRunning(c);
+        Dnd.release(c);
 
         String msg;
         if (mode == FOCUS) {
@@ -216,9 +220,13 @@ final class Pomo {
             else {
                 Sched.exact(c, end, Sched.K_POMO, 1);
                 Notif.running(c);
+                if (mode(c) == FOCUS) Dnd.engage(c);
             }
         } else if (s == PAUSED) {
             Notif.running(c);
+            Dnd.release(c);
+        } else {
+            Dnd.release(c);
         }
     }
 }
