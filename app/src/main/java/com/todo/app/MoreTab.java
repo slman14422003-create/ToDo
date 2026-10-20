@@ -93,6 +93,48 @@ final class MoreTab extends TabView {
                 Store.b(c, "sound", true), (b, on) -> Store.putB(c, "sound", on)), true);
         content.addView(g3);
 
+        content.addView(Ui.sectionTitle(c, "وضع الاستعداد"));
+        LinearLayout gs = Ui.group(c);
+        Ui.addRow(gs, Ui.row(c, R.drawable.ic_clock, R.color.warn, "افتح وضع الاستعداد", null, true, v -> open(StandByActivity.class)), true);
+        final int sbCur = Math.max(0, Math.min(StandByActivity.STYLE_NAMES.length - 1, Store.i(c, StandByActivity.KEY_STYLE, 0)));
+        Ui.addRow(gs, Ui.row(c, R.drawable.ic_palette, R.color.violet, "الشكل", StandByActivity.STYLE_NAMES[sbCur], true,
+                v -> Pick.choose(c, "شكل وضع الاستعداد", StandByActivity.STYLE_NAMES, sbCur, w -> {
+                    Store.putI(c, StandByActivity.KEY_STYLE, w);
+                    Bus.changed();
+                })), true);
+        Ui.addRow(gs, Ui.switchRow(c, R.drawable.ic_sun, R.color.ok, "فتح تلقائي", "لما تشحن الجهاز وتقلبه أفقي أثناء الجلسة",
+                Store.b(c, StandByActivity.KEY_AUTO, false), (b, on) -> Store.putB(c, StandByActivity.KEY_AUTO, on)), true);
+        Ui.addRow(gs, Ui.row(c, R.drawable.ic_lock, R.color.indigo, "الظهور فوق شاشة القفل", null, true, v -> {
+            try {
+                if (Build.VERSION.SDK_INT >= 34) {
+                    c.startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + c.getPackageName())));
+                } else {
+                    Ui.toast(c, "مفعّل تلقائياً على جهازك");
+                }
+            } catch (Throwable t) {
+                Ui.toast(c, "ما قدرت أفتح الإعدادات");
+            }
+        }), true);
+        content.addView(gs);
+        content.addView(Ui.footnote(c, "اسحب يمين أو يسار لتغيير الشكل، واضغط على الشاشة لإظهار الأزرار."));
+
+        content.addView(Ui.sectionTitle(c, "النسخ الاحتياطي"));
+        LinearLayout gb = Ui.group(c);
+        Ui.addRow(gb, Ui.row(c, R.drawable.ic_refresh, R.color.accent, "حفظ نسخة احتياطية", "ملف", true,
+                v -> c.startActivity(new Intent(c, BackupActivity.class).putExtra(BackupActivity.EXTRA_MODE, BackupActivity.EXPORT))), true);
+        Ui.addRow(gb, Ui.row(c, R.drawable.ic_repeat, R.color.ok, "استعادة من ملف", null, true,
+                v -> Pick.confirm(c, "استعادة من ملف", "بيانات التطبيق الحالية رح تنستبدل بالنسخة اللي تختارها.", "اختيار ملف",
+                        () -> c.startActivity(new Intent(c, BackupActivity.class).putExtra(BackupActivity.EXTRA_MODE, BackupActivity.IMPORT)))), true);
+        if (Backup.has(c, Backup.CRASH)) {
+            Ui.addRow(gb, Ui.row(c, R.drawable.ic_bell, R.color.bad, "استعادة نسخة آخر انهيار", null, true,
+                    v -> Pick.confirm(c, "استعادة نسخة الانهيار", "رح ترجع البيانات لحظة ما وقف التطبيق.", "استعادة", () -> {
+                        boolean ok = Backup.restore(c, Backup.readFile(c, Backup.CRASH));
+                        Ui.toast(c, ok ? "انستعادت البيانات" : "النسخة تالفة");
+                    })), true);
+        }
+        content.addView(gb);
+        content.addView(Ui.footnote(c, "لو وقف التطبيق فجأة بنحفظ نسخة لحالها وبنعرض عليك تستعيدها."));
+
         content.addView(Ui.sectionTitle(c, "المساعدة"));
         LinearLayout gh = Ui.group(c);
         Ui.addRow(gh, Ui.row(c, R.drawable.ic_calendar, R.color.accent, "ابنِ برنامجي خطوة بخطوة", null, true, v -> open(WizardActivity.class)), true);
@@ -150,7 +192,11 @@ final class MoreTab extends TabView {
             }
         }), true);
         content.addView(g5);
-        content.addView(Ui.footnote(c, "ToDo · رفيقك بالدراسة · ١.٠"));
+        LinearLayout ga = Ui.group(c);
+        Ui.addRow(ga, Ui.row(c, R.drawable.ic_flag, R.color.accent, "حول التطبيق", null, true, v -> open(AboutActivity.class)), true);
+        content.addView(Ui.sectionTitle(c, "عن التطبيق"));
+        content.addView(ga);
+        content.addView(Ui.footnote(c, "ToDo · رفيقك بالدراسة · تطوير المعالج الفيزيائي سلمان"));
     }
 
     private void pick(final Context c, String title, final String key, int def, final int[] values, final boolean plainMin) {

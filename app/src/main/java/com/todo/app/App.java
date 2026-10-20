@@ -26,6 +26,11 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        if (!SigGuard.ok(this)) {
+            android.os.Process.killProcess(android.os.Process.myPid());
+            System.exit(0);
+        }
+        CrashGuard.install(this);
         Lang.init(this);
         Appearance.applyMode(this);
         Notif.init(this);

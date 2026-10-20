@@ -15,13 +15,25 @@ def signAlias = System.getenv('SIGNING_KEY_ALIAS') ?: keystoreProps.getProperty(
 def signKeyPass = System.getenv('SIGNING_KEY_PASSWORD') ?: keystoreProps.getProperty('keyPassword')
 def hasSigning = signStore && signStorePass && signAlias && signKeyPass
 
+def sigSha = ''
+if (hasSigning) {
+    try {
+        def ks = java.security.KeyStore.getInstance(java.security.KeyStore.getDefaultType())
+        new File(signStore).withInputStream { ks.load(it, signStorePass.toCharArray()) }
+        def der = ks.getCertificate(signAlias).encoded
+        sigSha = java.security.MessageDigest.getInstance('SHA-256').digest(der).collect { String.format('%02x', it) }.join()
+    } catch (Throwable ignored) {
+        sigSha = ''
+    }
+}
+
 android {
     namespace = 'com.todo.app'
     compileSdk = 36
 
     defaultConfig {
         applicationId = "app.todo.study"
-        minSdk = 24
+        minSdk = 28
         targetSdk = 36
         versionCode = (System.getenv('VERSION_CODE_OVERRIDE') ?: (10 + (System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger()).toString()).toInteger()
         versionName = System.getenv('APP_VERSION_NAME') ?: "1.0"
@@ -55,8 +67,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField 'String', 'SIG_SHA256', '""'
+        }
         release {
             debuggable = false
+            buildConfigField 'String', 'SIG_SHA256', "\"${sigSha}\""
             minifyEnabled = true
             shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

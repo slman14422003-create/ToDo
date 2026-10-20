@@ -133,6 +133,7 @@ public class MainActivity extends BaseActivity implements TabView.Host {
 
         showTab(NavBar.TIMER, false);
         if (savedInstanceState == null) handle(getIntent());
+        if (savedInstanceState == null) CrashGuard.offerRestore(this);
         if (savedInstanceState == null && !Store.b(this, "intro_done", false)) {
             // first launch: the animated welcome follows the splash
             ui.postDelayed(() -> {
@@ -251,6 +252,17 @@ public class MainActivity extends BaseActivity implements TabView.Host {
     @Override
     public void editTask(int id) {
         Ui.openSheet(this, new Intent(this, TaskEditActivity.class).putExtra("id", id));
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration cfg) {
+        super.onConfigurationChanged(cfg);
+        if (cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                && Store.b(this, StandByActivity.KEY_AUTO, false)
+                && Pomo.state(this) != Pomo.IDLE && StandByActivity.isCharging(this)
+                && !Pomo.strict(this)) {
+            Ui.openZoom(this, new Intent(this, StandByActivity.class));
+        }
     }
 
     @Override

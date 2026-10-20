@@ -58,6 +58,8 @@ final class TimerTab extends TabView {
         super(c, h);
         header = new Header(c, "المؤقت");
         strictBtn = header.addButton(R.drawable.ic_lock, R.string.cd_strict, false, v -> toggleStrict());
+        header.addButton(R.drawable.ic_clock, R.string.cd_standby, false,
+                v -> Ui.openZoom((Activity) c, new Intent(c, StandByActivity.class)));
         header.addButton(R.drawable.ic_chart, R.string.cd_stats, false,
                 v -> c.startActivity(new Intent(c, StatsActivity.class)));
         addView(header, new LayoutParams(-1, -2));

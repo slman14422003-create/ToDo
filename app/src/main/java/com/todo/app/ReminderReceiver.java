@@ -12,6 +12,13 @@ public class ReminderReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context c, Intent in) {
+        try {
+            handle(c, in);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void handle(Context c, Intent in) {
         String a = in.getAction();
         if (a == null) return;
         int id = in.getIntExtra("id", 0);

@@ -1,0 +1,225 @@
+package com.todo.app;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.BatteryManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.GestureDetector;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/** StandBy: a dark full-screen clock for the timer that also shows over the lock screen. Swipe changes the face, tap shows controls. */
+public class StandByActivity extends BaseActivity {
+    static final String KEY_STYLE = "sb_style", KEY_AUTO = "sb_auto";
+    static final String[] STYLE_NAMES = {"أرقام كبيرة", "حلقة", "قرص", "ليلي"};
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private StandByView face;
+    private TextView close, toggle;
+    private GestureDetector gd;
+    private long shiftAt;
+    private boolean ended;
+
+    private final Runnable hideRun = () -> {
+        close.animate().alpha(0f).setDuration(200).start();
+        toggle.animate().alpha(0f).setDuration(200).start();
+    };
+
+    private final Runnable frameRun = new Runnable() {
+        @Override
+        public void run() {
+            frame();
+            if (!ended) ui.postDelayed(this, 100);
+        }
+    };
+
+    @Override
+    protected int transition() {
+        return ZOOM;
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        setShowWhenLocked(true);
+        setTurnScreenOn(true);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+        face = new StandByView(this);
+        face.setStyle(Store.i(this, KEY_STYLE, 0));
+        root.addView(face, new FrameLayout.LayoutParams(-1, -1));
+
+        close = pill("✕");
+        close.setOnClickListener(v -> finishOut());
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+        cl.setMargins(Ui.dp(this, 18), Ui.dp(this, 18), 0, 0);
+        root.addView(close, cl);
+
+        toggle = pill("⏯");
+        toggle.setOnClickListener(v -> {
+            int st = Pomo.state(this);
+            if (st == Pomo.RUNNING) Pomo.pause(this);
+            else Pomo.start(this, false);
+            showControls();
+        });
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        tl.setMargins(0, Ui.dp(this, 18), Ui.dp(this, 18), 0);
+        root.addView(toggle, tl);
+        close.setAlpha(0f);
+        toggle.setAlpha(0f);
+
+        gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onDown(MotionEvent e) {
+                return true;
+            }
+
+            @Override
+            public boolean onSingleTapUp(MotionEvent e) {
+                showControls();
+                return true;
+            }
+
+            @Override
+            public boolean onFling(MotionEvent a, MotionEvent e, float vx, float vy) {
+                if (a == null || e == null) return false;
+                float d = e.getX() - a.getX();
+                if (Math.abs(d) < Ui.dp(StandByActivity.this, 60) || Math.abs(d) < Math.abs(e.getY() - a.getY())) return false;
+                setStyle(face.style() + (d < 0 ? 1 : -1));
+                return true;
+            }
+        });
+        root.setOnTouchListener((v, ev) -> gd.onTouchEvent(ev));
+        setContentView(root);
+
+        try {
+            WindowInsetsControllerCompat ic = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            ic.hide(WindowInsetsCompat.Type.systemBars());
+            ic.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        } catch (Throwable ignored) {
+        }
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                finishOut();
+            }
+        });
+        applyBrightness();
+    }
+
+    private TextView pill(String s) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(20);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(Ui.rect(0x33FFFFFF, Ui.dpf(this, 100)));
+        t.setPadding(Ui.dp(this, 18), Ui.dp(this, 8), Ui.dp(this, 18), Ui.dp(this, 8));
+        return t;
+    }
+
+    private void showControls() {
+        ui.removeCallbacks(hideRun);
+        close.animate().alpha(1f).setDuration(150).start();
+        toggle.animate().alpha(1f).setDuration(150).start();
+        ui.postDelayed(hideRun, 3500);
+    }
+
+    private void setStyle(int s) {
+        face.animate().alpha(0f).setDuration(130).withEndAction(() -> {
+            face.setStyle(s);
+            Store.putI(this, KEY_STYLE, face.style());
+            applyBrightness();
+            face.animate().alpha(1f).setDuration(180).start();
+        }).start();
+    }
+
+    private void applyBrightness() {
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.screenBrightness = face.style() == StandByView.NIGHT ? 0.03f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        getWindow().setAttributes(lp);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ui.removeCallbacks(frameRun);
+        ui.post(frameRun);
+    }
+
+    @Override
+    protected void onPause() {
+        ui.removeCallbacks(frameRun);
+        super.onPause();
+    }
+
+    private void frame() {
+        long now = System.currentTimeMillis();
+        int st = Pomo.state(this);
+        long rem = Pomo.remaining(this);
+        if (st == Pomo.RUNNING && rem <= 0) Pomo.complete(this);
+        st = Pomo.state(this);
+        rem = Pomo.remaining(this);
+        String t = Fmt.clock(rem);
+        if (t.startsWith("00:")) t = t.substring(3);
+        else if (t.startsWith("0")) t = t.substring(1);
+        String sub = Pomo.subject(this) > 0 ? Subject.name(this, Pomo.subject(this)) : "";
+        String state = st == Pomo.RUNNING ? "" : st == Pomo.PAUSED ? "متوقف مؤقتاً" : "جاهز";
+        if (!sub.isEmpty() && !state.isEmpty()) sub = sub + " · " + state;
+        else if (sub.isEmpty()) sub = state;
+        String clock = new SimpleDateFormat(Fmt.is24(this) ? "HH:mm" : "h:mm", Locale.getDefault()).format(new Date(now));
+        face.setData(Fmt.n(this, t), Pomo.MODES[Math.max(0, Math.min(2, Pomo.mode(this)))], Fmt.n(this, sub), Fmt.n(this, clock),
+                st == Pomo.IDLE ? 0f : Pomo.progress(this));
+        if (now - shiftAt > 60000L) {
+            shiftAt = now;
+            float m = Ui.dpf(this, 8);
+            face.setShift((float) (Math.random() * 2 - 1) * m, (float) (Math.random() * 2 - 1) * m);
+        }
+    }
+
+    private void finishOut() {
+        if (ended) return;
+        ended = true;
+        ui.removeCallbacksAndMessages(null);
+        finish();
+    }
+
+    @Override
+    protected void onDestroy() {
+        ui.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+
+    static boolean isCharging(Context c) {
+        try {
+            Intent i = c.registerReceiver((BroadcastReceiver) null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (i == null) return false;
+            int s = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+            return s == BatteryManager.BATTERY_STATUS_CHARGING || s == BatteryManager.BATTERY_STATUS_FULL;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+}

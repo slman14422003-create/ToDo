@@ -81,7 +81,7 @@ final class Pomo {
     }
 
     /** Switching mode drops whatever session is going on. */
-    static void setMode(Context c, int mode) {
+    static synchronized void setMode(Context c, int mode) {
         stopAll(c);
         Store.putI(c, "t_mode", mode);
         Store.putL(c, "t_total", defaultMs(c, mode));
@@ -100,7 +100,7 @@ final class Pomo {
         Bus.changed();
     }
 
-    static void start(Context c, boolean strict) {
+    static synchronized void start(Context c, boolean strict) {
         int s = state(c);
         if (s == RUNNING) return;
         long rem = remaining(c);
@@ -118,7 +118,7 @@ final class Pomo {
         Bus.changed();
     }
 
-    static void pause(Context c) {
+    static synchronized void pause(Context c) {
         if (state(c) != RUNNING || strict(c)) return;
         Store.putL(c, "t_rem", remaining(c));
         Store.putI(c, "t_state", PAUSED);
@@ -127,7 +127,7 @@ final class Pomo {
         Bus.changed();
     }
 
-    static void reset(Context c) {
+    static synchronized void reset(Context c) {
         stopAll(c);
         Bus.changed();
     }
@@ -148,7 +148,7 @@ final class Pomo {
     }
 
     /** Called by the screen every frame and by the alarm; only the first caller really finishes the session. */
-    static boolean complete(Context c) {
+    static synchronized boolean complete(Context c) {
         if (state(c) != RUNNING) return false;
         if (Store.l(c, "t_end", 0) - System.currentTimeMillis() > 1000) return false;
         int mode = mode(c);
@@ -208,7 +208,7 @@ final class Pomo {
     }
 
     /** After a reboot / update / time change. */
-    static void restore(Context c) {
+    static synchronized void restore(Context c) {
         int s = state(c);
         if (s == RUNNING) {
             long end = Store.l(c, "t_end", 0);
