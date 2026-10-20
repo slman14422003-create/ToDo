@@ -25,6 +25,8 @@ public class InstallReceiver extends BroadcastReceiver {
                 }
                 return;
             }
+            String raw = in.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+            if (raw == null) raw = "";
             String msg;
             switch (status) {
                 case PackageInstaller.STATUS_SUCCESS:
@@ -46,6 +48,17 @@ public class InstallReceiver extends BroadcastReceiver {
                 default:
                     msg = "فشل التثبيت";
                     break;
+            }
+            if (status != PackageInstaller.STATUS_SUCCESS && status != PackageInstaller.STATUS_FAILURE_ABORTED) {
+                if (raw.contains("VERSION_DOWNGRADE")) {
+                    msg = "رقم نسخة التحديث أقدم من المثبّتة";
+                } else if (raw.contains("UPDATE_INCOMPATIBLE") || raw.contains("SIGNATURE")) {
+                    msg = "التحديث موقّع بمفتاح مختلف عن النسخة المثبّتة";
+                } else if (raw.contains("OLDER_SDK") || raw.contains("NEWER_SDK")) {
+                    msg = "إصدار أندرويد ما بيناسب هالتحديث";
+                } else if (!raw.isEmpty()) {
+                    msg = msg + ": " + raw;
+                }
             }
             Store.putS(c, Updater.K_MSG, msg);
             Bus.changed();

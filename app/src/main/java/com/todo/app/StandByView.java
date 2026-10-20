@@ -29,6 +29,7 @@ final class StandByView extends View {
     private final Paint card = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF cardBox = new RectF();
     private String phrase = "";
+    private String target = "";
     private StaticLayout phraseLayout;
     private int phraseLayoutW;
     private float phraseAlpha;
@@ -49,7 +50,8 @@ final class StandByView extends View {
     /** The line of the moment shown in a soft card under the face; an empty string hides it. */
     void setPhrase(String p) {
         final String next = p == null ? "" : p;
-        if (next.equals(phrase)) return;
+        if (next.equals(target)) return;
+        target = next;
         if (phraseAnim != null) phraseAnim.cancel();
         if (Anim.level(getContext()) == Anim.OFF) {
             phrase = next;
@@ -66,9 +68,9 @@ final class StandByView extends View {
             return;
         }
         fadePhrase(phraseAlpha, 0f, 260, () -> {
-            phrase = next;
+            phrase = target;
             phraseLayout = null;
-            if (!next.isEmpty()) fadePhrase(0f, 1f, 420, null);
+            if (!phrase.isEmpty()) fadePhrase(0f, 1f, 420, null);
         });
     }
 

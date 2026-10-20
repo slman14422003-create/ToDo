@@ -30,6 +30,7 @@ jobs:
             V="${GITHUB_REF_NAME#v}"
           else
             V="${{ inputs.version }}"
+            V="${V#v}"
           fi
           [ -n "$V" ] || { echo "::error::empty version"; exit 1; }
           echo "APP_VERSION_NAME=$V" >> "$GITHUB_ENV"

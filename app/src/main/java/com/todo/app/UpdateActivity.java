@@ -157,7 +157,7 @@ public class UpdateActivity extends SheetActivity {
         Ui.addRow(g, Ui.row(this, R.drawable.ic_flag, R.color.ok, "الإصدار الحالي", Fmt.n(this, BuildConfig.VERSION_NAME), false, null), true);
         if (release != null) {
             Ui.addRow(g, Ui.row(this, R.drawable.ic_download, release.newer ? R.color.accent : R.color.text_hint, "آخر إصدار",
-                    Fmt.n(this, release.tag), false, null), true);
+                    Fmt.n(this, Updater.label(release.tag)), false, null), true);
             if (release.newer && release.size > 0) {
                 Ui.addRow(g, Ui.row(this, R.drawable.ic_info, R.color.info, "الحجم", Fmt.n(this, mb(release.size)), false, null), true);
             }

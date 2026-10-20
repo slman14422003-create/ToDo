@@ -61,6 +61,13 @@ final class Updater {
         return h;
     }
 
+    /** The tag without any leading "v", so it can be shown as one clean "v1.2". */
+    static String label(String tag) {
+        if (tag == null) return "";
+        String t = tag.trim().replaceFirst("^[vV]+", "");
+        return t.isEmpty() ? "" : "v" + t;
+    }
+
     /** Version compare on the numeric parts only ("v1.2.3" -> 1,2,3). */
     static boolean isNewer(String remote, String local) {
         int[] a = parts(remote), b = parts(local);

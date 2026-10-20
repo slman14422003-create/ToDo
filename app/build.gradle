@@ -35,7 +35,7 @@ android {
         applicationId = "app.todo.study"
         minSdk = 28
         targetSdk = 36
-        versionCode = (System.getenv('VERSION_CODE_OVERRIDE') ?: (10 + (System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger()).toString()).toInteger()
+        versionCode = (System.getenv('VERSION_CODE_OVERRIDE') ?: ((long) (System.currentTimeMillis() / 60000L)).toString()).toInteger()
         versionName = System.getenv('APP_VERSION_NAME') ?: "1.0"
     }
 
