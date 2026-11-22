@@ -19,7 +19,7 @@ final class RobotView extends View {
     static final int IDLE = RobotArt.IDLE, FOCUS = RobotArt.FOCUS, BREAK = RobotArt.BREAK, DONE = RobotArt.DONE,
             OVERDUE = RobotArt.OVERDUE, PAUSED = RobotArt.PAUSED, STRICT = RobotArt.STRICT;
     private static final String[] STATE_NAMES = {"جالس", "يركّز معك", "في استراحة", "أنهى الجلسة", "قلقان من التأخير", "نعسان", "جدّي"};
-    private static final String[] CHAR_NAMES = {"روبوت", "قطة", "بومة"};
+    private static final String[] CHAR_NAMES = RobotArt.NAMES;
 
     interface Action {
         void run();
@@ -62,7 +62,7 @@ final class RobotView extends View {
     RobotView(Context c) {
         super(c);
         art = new RobotArt(c);
-        character = Math.max(0, Math.min(2, Store.i(c, "robot_char", 0)));
+        character = RobotArt.clamp(Store.i(c, "robot_char", 0));
         accessories = Store.i(c, "accessories", 0);
         ringBg.setStyle(Paint.Style.STROKE);
         ringBg.setStrokeCap(Paint.Cap.ROUND);
@@ -105,7 +105,7 @@ final class RobotView extends View {
             public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
                 if (Math.abs(vx) > Math.abs(vy) * 1.5f && Math.abs(vx) > 600f) {
                     int dir = vx < 0 ? 1 : -1;
-                    setCharacter((character + dir + 3) % 3);
+                    setCharacter((character + dir + RobotArt.COUNT) % RobotArt.COUNT);
                     Store.putI(getContext(), "robot_char", character);
                     react = 1f;
                     wake();
@@ -153,14 +153,18 @@ final class RobotView extends View {
     }
 
     void setCharacter(int ch) {
-        character = Math.max(0, Math.min(2, ch));
+        ch = RobotArt.clamp(ch);
+        if (ch == character) return;
+        character = ch;
         updateDescription();
-        invalidate();
+        wake();
     }
 
     void reloadAccessories() {
-        accessories = Store.i(getContext(), "accessories", 0);
-        invalidate();
+        int a = Store.i(getContext(), "accessories", 0);
+        if (a == accessories) return;
+        accessories = a;
+        wake();
     }
 
     void setPhrase(String p) {

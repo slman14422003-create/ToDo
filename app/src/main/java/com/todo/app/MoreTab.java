@@ -66,8 +66,8 @@ final class MoreTab extends TabView {
                     Store.putI(c, "main_face", w);
                     Bus.changed();
                 })), true);
-        final String[] charNames = {"روبوت", "قطة", "بومة"};
-        final int charCur = Math.max(0, Math.min(2, Store.i(c, "robot_char", 0)));
+        final String[] charNames = RobotArt.NAMES;
+        final int charCur = RobotArt.clamp(Store.i(c, "robot_char", 0));
         Ui.addRow(gf, Ui.row(c, R.drawable.ic_brain, R.color.violet, "الشخصية", charNames[charCur], true,
                 v -> Pick.choose(c, "الشخصية", charNames, charCur, w -> {
                     Store.putI(c, "robot_char", w);

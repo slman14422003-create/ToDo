@@ -380,7 +380,7 @@ final class StandByView extends View {
         stroke.setColor(accentOr(GREEN));
         float sweep = 360f * (1f - progress);
         if (sweep > 0.5f) c.drawArc(box, -90f, sweep, false, stroke);
-        int ch = Math.max(0, Math.min(2, Store.i(getContext(), "robot_char", 0)));
+        int ch = RobotArt.clamp(Store.i(getContext(), "robot_char", 0));
         art.draw(c, cx, cy - r * 0.1f, r * 1.3f, t, robotState, ch, robotStreak, Store.i(getContext(), "accessories", 0), 0f);
         fit(c, time, cx, cy + r * 1.3f, r * 1.6f, r * 0.34f, 0xFFFFFFFF, tf(Ui.light()));
         line(c, sub, cx, cy + r * 1.3f + r * 0.32f, GREY, 15);

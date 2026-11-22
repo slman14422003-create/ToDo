@@ -115,13 +115,12 @@ public class IntroActivity extends BaseActivity {
         super.onCreate(b);
         first = getIntent().getBooleanExtra("first", false);
         Store.putB(this, "intro_done", true);
-        if (first) Store.putB(this, "setup_wip", true);
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 if (first) {
                     if (index > 0) go(index - 1);
-                    else moveTaskToBack(true);
+                    else MainActivity.finishSetup(IntroActivity.this, -1);
                 } else {
                     finish();
                 }
@@ -156,7 +155,7 @@ public class IntroActivity extends BaseActivity {
         skip.setGravity(Gravity.CENTER_VERTICAL);
         skip.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), 0, Ui.dp(this, 10));
         skip.setOnClickListener(v -> {
-            if (first) toWizard();
+            if (first) MainActivity.finishSetup(this, -1);
             else finish();
         });
         top.addView(skip);
@@ -206,9 +205,12 @@ public class IntroActivity extends BaseActivity {
         TextView build = Forms.primary(this, "ابدأ ببرنامجك", v -> toWizard());
         ((LinearLayout.LayoutParams) build.getLayoutParams()).setMargins(0, 0, 0, 0);
         cta.addView(build);
-        TextView enter = Forms.button(this, "ادخل التطبيق", false, v -> finish());
+        TextView enter = Forms.button(this, "ادخل التطبيق", false, v -> {
+            if (first) MainActivity.finishSetup(this, -1);
+            else finish();
+        });
         ((LinearLayout.LayoutParams) enter.getLayoutParams()).setMargins(0, Ui.dp(this, 10), 0, 0);
-        if (!first) cta.addView(enter);
+        cta.addView(enter);
         cta.setVisibility(View.GONE);
         root.addView(cta, new LinearLayout.LayoutParams(-1, -2));
 

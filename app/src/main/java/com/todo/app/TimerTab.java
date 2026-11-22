@@ -397,6 +397,8 @@ final class TimerTab extends TabView {
         long rem = Pomo.remaining(c);
         if (st == Pomo.RUNNING && rem <= 0 && Pomo.complete(c)) return;
         if (faceMode == 0 && robot != null) {
+            robot.setCharacter(Store.i(c, "robot_char", 0));
+            robot.reloadAccessories();
             robot.setState(robotState(c));
             robot.setProgress(Pomo.progress(c));
             robot.setStreak(StudyLog.streak(c));

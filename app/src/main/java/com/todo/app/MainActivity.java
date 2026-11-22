@@ -177,18 +177,23 @@ public class MainActivity extends BaseActivity implements TabView.Host {
     }
 
     static boolean firstRun(android.content.Context c) {
-        return !Store.b(c, "setup_done", false)
-                && (!Store.b(c, "intro_done", false) || Store.b(c, "setup_wip", false));
+        return !Store.b(c, "setup_done", false) && !Store.b(c, "intro_done", false);
+    }
+
+    static void finishSetup(android.app.Activity a, int tab) {
+        Store.putB(a, "setup_done", true);
+        Intent in = new Intent(a, MainActivity.class).putExtra("setup_done", true)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (tab >= 0) in.putExtra("tab", tab);
+        a.startActivity(in);
+        a.finish();
+        a.overridePendingTransition(R.anim.setup_hold, R.anim.setup_exit);
     }
 
     private void startSetup() {
         if (introStarted || isFinishing()) return;
         introStarted = true;
-        Intent in = new Intent(this, IntroActivity.class).putExtra("first", true);
-        if (Store.b(this, "intro_done", false) && Store.b(this, "setup_wip", false)) {
-            in = new Intent(this, WizardActivity.class).putExtra("first", true);
-        }
-        startActivity(in);
+        startActivity(new Intent(this, IntroActivity.class).putExtra("first", true));
         overridePendingTransition(R.anim.setup_enter, R.anim.setup_hold);
     }
 

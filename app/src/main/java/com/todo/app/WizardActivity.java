@@ -49,12 +49,11 @@ public class WizardActivity extends BaseActivity {
         super.onCreate(b);
         first = getIntent().getBooleanExtra("first", false);
         if (first) {
-            Store.putB(this, "setup_wip", true);
             getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
                 @Override
                 public void handleOnBackPressed() {
                     if (step > 0) show(step - 1, true);
-                    else moveTaskToBack(true);
+                    else MainActivity.finishSetup(WizardActivity.this, -1);
                 }
             });
         }
@@ -70,8 +69,12 @@ public class WizardActivity extends BaseActivity {
         top.addView(counter, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView close = Ui.text(this, "إغلاق", 16, R.color.accent);
         close.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
-        close.setOnClickListener(v -> finish());
-        if (!first) top.addView(close);
+        close.setOnClickListener(v -> {
+            if (first) MainActivity.finishSetup(this, -1);
+            else finish();
+        });
+        if (first) close.setText("تخطي");
+        top.addView(close);
         root.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
         dots = new LinearLayout(this);
@@ -187,12 +190,7 @@ public class WizardActivity extends BaseActivity {
 
     private void toPlan() {
         if (first) {
-            Store.putB(this, "setup_done", true);
-            Store.putB(this, "setup_wip", false);
-            startActivity(new Intent(this, MainActivity.class).putExtra("tab", NavBar.PLAN).putExtra("setup_done", true)
-                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP));
-            finish();
-            overridePendingTransition(R.anim.setup_hold, R.anim.setup_exit);
+            MainActivity.finishSetup(this, NavBar.PLAN);
             return;
         }
         startActivity(new Intent(this, MainActivity.class).putExtra("tab", NavBar.PLAN)
