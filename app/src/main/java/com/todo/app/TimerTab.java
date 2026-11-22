@@ -126,7 +126,6 @@ final class TimerTab extends TabView {
 
         faceSize = faceSizeFor(c);
         dialBox = new FrameLayout(c);
-        applyFace(c);
 
         timeText = Ui.tabular(Ui.text(c, "00:25:00", 44, R.color.text_primary));
         timeText.setTypeface(Ui.light());
@@ -158,6 +157,8 @@ final class TimerTab extends TabView {
             Store.putI(c, "t_task", 0);
             refresh();
         });
+
+        applyFace(c);
 
         infoText = Ui.text(c, "", 13, R.color.text_secondary);
         infoText.setGravity(Gravity.CENTER);

@@ -103,3 +103,4 @@
 
 ## شاشة الأخطاء (CrashActivity)
 - أُضيفت `CrashActivity` تعرض آخر خطأ بالتشغيل مع زري نسخ ومشاركة، و`CrashGuard` بيحفظ الأثر بالملف `last_crash.txt`، و`MainActivity.build` ملفوف بـ try/catch، وتهيئة `App` محمية لكل خطوة.
+- إصلاح كراش التشغيل: `TimerTab` كان ينادي `applyFace` قبل إنشاء `phraseText` (NullPointerException)، فنُقل النداء لبعد إنشائه.
