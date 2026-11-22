@@ -58,6 +58,11 @@ final class Header extends LinearLayout {
      */
     Header tab(int index) {
         setBackgroundColor(0);
+        if (index < 4) {
+            final Context c = getContext();
+            addButton(R.drawable.ic_headphones, R.string.cd_sound, false,
+                    v -> Ui.openSheet((android.app.Activity) c, new android.content.Intent(c, NoiseActivity.class)));
+        }
         return this;
     }
 

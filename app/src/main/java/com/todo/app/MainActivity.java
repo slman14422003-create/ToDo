@@ -30,6 +30,7 @@ public class MainActivity extends BaseActivity implements TabView.Host {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private OnBackPressedCallback backCb;
     private LinearLayout pill;
+    private SoundBar soundBar;
     private TextView pillMsg;
     private Runnable undoAction;
     private final Runnable hideUndo = this::hidePill;
@@ -139,8 +140,14 @@ public class MainActivity extends BaseActivity implements TabView.Host {
         pill.addView(act);
         pill.setVisibility(View.GONE);
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        pl.bottomMargin = Ui.dp(this, 10);
+        pl.bottomMargin = Ui.dp(this, 66);
         stage.addView(pill, pl);
+
+        soundBar = new SoundBar(this, false, false,
+                () -> Ui.openSheet(this, new Intent(this, NoiseActivity.class)), null);
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        sl.bottomMargin = Ui.dp(this, 10);
+        stage.addView(soundBar, sl);
 
         stageView = stage;
         applyNavMode();

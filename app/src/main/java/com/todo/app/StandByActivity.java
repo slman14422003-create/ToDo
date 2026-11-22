@@ -34,7 +34,8 @@ public class StandByActivity extends BaseActivity {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private StandByView face;
-    private TextView close, toggle, sound;
+    private TextView close, toggle;
+    private SoundBar sound;
     private boolean startedSound;
     private GestureDetector gd;
     private long shiftAt;
@@ -182,24 +183,19 @@ public class StandByActivity extends BaseActivity {
         tl.setMargins(0, Ui.dp(this, 18), Ui.dp(this, 18), 0);
         root.addView(toggle, tl);
 
-        sound = pill("♪");
-        sound.setOnClickListener(v -> {
-            showControls();
-            chooseSound();
-        });
-        root.addView(sound, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-        ((FrameLayout.LayoutParams) sound.getLayoutParams()).setMargins(0, Ui.dp(this, 18), 0, 0);
+        sound = new SoundBar(this, true, true, this::chooseSound, this::showControls);
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        sl.bottomMargin = Ui.dp(this, 26);
+        root.addView(sound, sl);
         close.setAlpha(0f);
         toggle.setAlpha(0f);
         sound.setAlpha(0f);
-        updateSoundPill();
 
         // optional calm sound that starts with StandBy and stops when it closes
         int auto = Store.i(this, "sb_sound", -1);
         if (auto >= 0 && auto < NoiseService.COUNT && !Store.b(this, "noise_on", false)) {
             NoiseService.play(this, auto);
             startedSound = true;
-            updateSoundPill();
         }
 
         gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
@@ -252,12 +248,6 @@ public class StandByActivity extends BaseActivity {
         return t;
     }
 
-    private void updateSoundPill() {
-        boolean on = Store.b(this, "noise_on", false);
-        sound.setText(on ? "♪ " + NoiseService.name(this) : "♪");
-        sound.setBackground(Ui.rect(on ? 0x55FFFFFF : 0x33FFFFFF, Ui.dpf(this, 100)));
-    }
-
     private void chooseSound() {
         int cur = Store.b(this, "noise_on", false) ? Store.i(this, "noise_type", 0) : -1;
         NoiseService.choose(this, true, "إيقاف الصوت", cur, w -> {
@@ -268,7 +258,6 @@ public class StandByActivity extends BaseActivity {
                 NoiseService.play(this, w);
                 startedSound = true;
             }
-            updateSoundPill();
         });
     }
 

@@ -14,6 +14,7 @@
     <string name="pm">م</string>
     <string name="cd_strict">الوضع الصارم</string>
     <string name="cd_standby">وضع الاستعداد</string>
+    <string name="cd_sound">أصوات التركيز</string>
     <string name="cd_stats">إحصائياتي</string>
     <string name="cd_add">إضافة</string>
     <string name="cd_prefs">تفضيلات</string>

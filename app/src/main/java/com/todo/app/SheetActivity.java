@@ -15,6 +15,11 @@ abstract class SheetActivity extends BaseActivity {
         return SHEET;
     }
 
+    /** The floating sound remote shows on every sheet screen; the sound screen itself turns it off. */
+    protected boolean showSoundBar() {
+        return true;
+    }
+
     protected void build(CharSequence title, CharSequence left, View.OnClickListener onLeft,
                          CharSequence right, View.OnClickListener onRight) {
         useGroupedBackground();
@@ -33,7 +38,17 @@ abstract class SheetActivity extends BaseActivity {
         body.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 40));
         scroll.addView(body, new ViewGroup.LayoutParams(-1, -2));
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
-        setContentView(Ui.centerColumn(this, root));
+        android.widget.FrameLayout outer = Ui.centerColumn(this, root);
+        if (showSoundBar()) {
+            SoundBar bar = new SoundBar(this, false, false,
+                    () -> Ui.openSheet(this, new android.content.Intent(this, NoiseActivity.class)), null);
+            android.widget.FrameLayout.LayoutParams bl = new android.widget.FrameLayout.LayoutParams(-2, -2,
+                    android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
+            bl.bottomMargin = Ui.dp(this, 14);
+            outer.addView(bar, bl);
+            body.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 96));
+        }
+        setContentView(outer);
         // the first frame draws whatever onCreate put into the body; later rebuilds (render()) stay still
         Anim.stagger(body, 90L);
     }

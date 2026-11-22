@@ -23,7 +23,7 @@ import java.util.Random;
  * and slowly modulated so nothing hisses or sounds harsh, and every sound fades in softly.
  */
 public class NoiseService extends Service {
-    static final String A_PLAY = "app.todo.action.NOISE_PLAY", A_STOP = "app.todo.action.NOISE_STOP";
+    static final String A_PLAY = "app.todo.action.NOISE_PLAY", A_STOP = "app.todo.action.NOISE_STOP", A_NEXT = "app.todo.action.NOISE_NEXT";
     /** Built-in generated sounds (indexes 0..SYN-1). */
     static final String[] SYN = {"مطر خفيف", "مطر على النافذة", "أمواج هادئة", "نسمة ريح", "جدول ماء", "ليلة هادئة", "نغمات استرخاء", "أجراس تأمل"};
     static final String[] DESC = {"زخّات ناعمة ومريحة", "قطرات هادئة على الزجاج", "مدّ وجزر بطيء", "هواء خفيف بين الأشجار", "ماء جاري بصوت ناعم", "صراصير بعيدة وسكون", "أنغام دافئة طويلة", "رنّات ناعمة تبعث الهدوء"};
@@ -86,12 +86,25 @@ public class NoiseService extends Service {
         } catch (Throwable t) {
             Store.putB(c, "noise_on", false);
         }
+        Bus.changed();
+    }
+
+    /** Next (dir = 1) or previous (dir = -1) sound in the whole list, wrapping around. */
+    static void step(Context c, int dir) {
+        int cur = Store.i(c, "noise_type", 0);
+        play(c, (cur + dir + COUNT) % COUNT);
+    }
+
+    /** Louder / quieter by delta percent points. */
+    static void bump(Context c, int delta) {
+        setVolume(c, Math.max(0, Math.min(100, Store.i(c, "noise_vol", 60) + delta)));
     }
 
     static void stop(Context c) {
         if (!Store.b(c, "noise_on", false)) return;
         Store.putB(c, "noise_on", false);
         c.stopService(new Intent(c, NoiseService.class));
+        Bus.changed();
     }
 
     static void setVolume(Context c, int percent) {
@@ -128,10 +141,17 @@ public class NoiseService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        if (in != null && A_NEXT.equals(in.getAction())) {
+            step(this, 1);
+            return START_NOT_STICKY;
+        }
         int type = in == null ? Store.i(this, "noise_type", 0) : in.getIntExtra("type", 0);
         type = Math.max(0, Math.min(COUNT - 1, type));
         PendingIntent stop = PendingIntent.getService(this, 3,
                 new Intent(this, NoiseService.class).setAction(A_STOP),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent next = PendingIntent.getService(this, 4,
+                new Intent(this, NoiseService.class).setAction(A_NEXT),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new NotificationCompat.Builder(this, Notif.CH_NOISE)
                 .setSmallIcon(R.drawable.ic_sound)
@@ -140,6 +160,7 @@ public class NoiseService extends Service {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(Notif.openTab(this, NavBar.MORE))
+                .addAction(0, "التالي", next)
                 .addAction(0, "إيقاف", stop)
                 .build();
         try {

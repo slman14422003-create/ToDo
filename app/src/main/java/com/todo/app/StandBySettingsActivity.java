@@ -138,7 +138,7 @@ public class StandBySettingsActivity extends SheetActivity {
                 })), true);
         Ui.addRow(gs, Ui.switchRow(this, R.drawable.ic_sound, R.color.accent, "إيقاف الصوت عند إغلاق الاستعداد", null,
                 Store.i(this, "sb_sound_stop", 1) == 1, (b, on) -> Store.putI(this, "sb_sound_stop", on ? 1 : 0)), true);
-        body.addView(Ui.footnote(this, "بتقدر كمان تغيّر الصوت من زر ♪ فوق شاشة الاستعداد."));
+        body.addView(Ui.footnote(this, "بتقدر كمان تغيّر الصوت من شريط الصوت أسفل شاشة الاستعداد."));
 
         // ---- screen care
         body.addView(Ui.sectionTitle(this, "حماية الشاشة"));

@@ -7,6 +7,11 @@ import android.widget.SeekBar;
 /** Choose a background sound for studying; it keeps playing while you use other screens. */
 public class NoiseActivity extends SheetActivity {
     @Override
+    protected boolean showSoundBar() {
+        return false;
+    }
+
+    @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         build("أصوات التركيز", "", null, "تم", v -> finish());
