@@ -259,12 +259,9 @@ public class StandByActivity extends BaseActivity {
     }
 
     private void chooseSound() {
-        final String[] items = new String[NoiseService.COUNT + 1];
-        System.arraycopy(NoiseService.NAMES, 0, items, 0, NoiseService.COUNT);
-        items[NoiseService.COUNT] = "إيقاف الصوت";
-        int cur = Store.b(this, "noise_on", false) ? Store.i(this, "noise_type", 0) : NoiseService.COUNT;
-        Pick.choose(this, "أصوات التركيز", items, cur, w -> {
-            if (w >= NoiseService.COUNT) {
+        int cur = Store.b(this, "noise_on", false) ? Store.i(this, "noise_type", 0) : -1;
+        NoiseService.choose(this, true, "إيقاف الصوت", cur, w -> {
+            if (w < 0) {
                 NoiseService.stop(this);
                 startedSound = false;
             } else {

@@ -17,17 +17,22 @@ public class NoiseActivity extends SheetActivity {
         body.removeAllViews();
         final boolean on = Store.b(this, "noise_on", false);
         final int cur = Store.i(this, "noise_type", 0);
-        LinearLayout g = addGroup();
-        for (int i = 0; i < NoiseService.NAMES.length; i++) {
-            final int type = i;
-            final boolean sel = on && cur == i;
-            LinearLayout row = Ui.row(this, sel ? R.drawable.ic_pause_fill : R.drawable.ic_play_fill, sel ? R.color.ok : R.color.accent,
-                    NoiseService.NAMES[i], sel ? "شغّال" : NoiseService.DESC[i], false, v -> {
-                        if (sel) NoiseService.stop(this);
-                        else NoiseService.play(this, type);
-                        render();
-                    });
-            Ui.addRow(g, row, true);
+        for (int k = 0; k < NoiseService.CATS.length; k++) {
+            int lo = NoiseService.CAT_START[k];
+            int hi = k + 1 < NoiseService.CATS.length ? NoiseService.CAT_START[k + 1] : NoiseService.COUNT;
+            body.addView(Ui.sectionTitle(this, NoiseService.CATS[k]));
+            LinearLayout g = addGroup();
+            for (int i = lo; i < hi; i++) {
+                final int type = i;
+                final boolean sel = on && cur == i;
+                LinearLayout row = Ui.row(this, sel ? R.drawable.ic_pause_fill : R.drawable.ic_play_fill, sel ? R.color.ok : R.color.accent,
+                        NoiseService.NAMES[i], sel ? "شغّال" : NoiseService.desc(i), false, v -> {
+                            if (sel) NoiseService.stop(this);
+                            else NoiseService.play(this, type);
+                            render();
+                        });
+                Ui.addRow(g, row, true);
+            }
         }
         LinearLayout g2 = addGroup();
         LinearLayout box = new LinearLayout(this);
@@ -56,6 +61,6 @@ public class NoiseActivity extends SheetActivity {
         LinearLayout g3 = addGroup();
         Ui.addRow(g3, Ui.switchRow(this, R.drawable.ic_timer, R.color.info, "إيقاف الصوت لما تخلص الجلسة", null,
                 Store.b(this, "noise_stop", true), (btn, v) -> Store.putB(this, "noise_stop", v)), true);
-        body.addView(Ui.footnote(this, "أصوات هادئة ومريحة مولّدة داخل التطبيق، ما بتحتاج إنترنت. بتبدأ بنعومة وبتضل شغالة حتى لو انتقلت لشاشة ثانية، وبتقدر تشغّلها كمان من شاشة الاستعداد."));
+        body.addView(Ui.footnote(this, "أصوات هادئة ومريحة مولّدة داخل التطبيق، ما بتحتاج إنترنت. بتبدأ بنعومة وبتضل شغالة حتى لو انتقلت لشاشة ثانية، وبتقدر تشغّلها كمان من شاشة الاستعداد. الأصوات المسجّلة من مكتبة Moodist (رخصة MIT، وبعضها Pixabay/CC0)."));
     }
 }

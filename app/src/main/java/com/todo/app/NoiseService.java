@@ -24,11 +24,56 @@ import java.util.Random;
  */
 public class NoiseService extends Service {
     static final String A_PLAY = "app.todo.action.NOISE_PLAY", A_STOP = "app.todo.action.NOISE_STOP";
-    static final String[] NAMES = {"مطر خفيف", "مطر على النافذة", "أمواج هادئة", "نسمة ريح", "جدول ماء", "ليلة هادئة", "نغمات استرخاء", "أجراس تأمل"};
+    /** Built-in generated sounds (indexes 0..SYN-1). */
+    static final String[] SYN = {"مطر خفيف", "مطر على النافذة", "أمواج هادئة", "نسمة ريح", "جدول ماء", "ليلة هادئة", "نغمات استرخاء", "أجراس تأمل"};
     static final String[] DESC = {"زخّات ناعمة ومريحة", "قطرات هادئة على الزجاج", "مدّ وجزر بطيء", "هواء خفيف بين الأشجار", "ماء جاري بصوت ناعم", "صراصير بعيدة وسكون", "أنغام دافئة طويلة", "رنّات ناعمة تبعث الهدوء"};
-    static final int COUNT = NAMES.length;
+    /** Recorded sounds from the Moodist library, stored in assets/sounds (indexes SYN..COUNT-1). */
+    static final String[] LIB_NAMES = {"مطر خفيف", "مطر غزير", "مطر على النافذة", "مطر على الأوراق", "مطر على الخيمة", "رعد", "شلال", "نهر", "أمواج", "ريح", "ريح بين الأشجار", "قطرات ماء", "نار مخيّم", "غابة استوائية", "طيور", "صراصير", "ضفادع", "بومة", "حوت", "خرخرة قطة", "وعاء تأمل", "أجراس الريح", "ساعة", "مروحة سقف", "مقهى", "مكتبة", "معبد", "كنيسة", "قرية ليلاً", "تحت الماء", "داخل قطار", "مركب شراعي", "ضجيج بني", "ثيتا · استرخاء", "ألفا · هدوء", "بيتا · تركيز"};
+    static final String[] LIB_FILES = {"rain_light_rain.ogg", "rain_heavy_rain.ogg", "rain_rain_on_window.ogg", "rain_rain_on_leaves.ogg", "rain_rain_on_tent.ogg", "rain_thunder.ogg", "nature_waterfall.ogg", "nature_river.ogg", "nature_waves.ogg", "nature_wind.ogg", "nature_wind_in_trees.ogg", "nature_droplets.ogg", "nature_campfire.ogg", "nature_jungle.ogg", "animals_birds.ogg", "animals_crickets.ogg", "animals_frog.ogg", "animals_owl.ogg", "animals_whale.ogg", "animals_cat_purring.ogg", "things_singing_bowl.ogg", "things_wind_chimes.ogg", "things_clock.ogg", "things_ceiling_fan.ogg", "places_cafe.ogg", "places_library.ogg", "places_temple.ogg", "places_church.ogg", "places_night_village.ogg", "places_underwater.ogg", "transport_inside_a_train.ogg", "transport_sailboat.ogg", "noise_brown_noise.ogg", "binaural_binaural_theta.ogg", "binaural_binaural_alpha.ogg", "binaural_binaural_beta.ogg"};
+    static final String[] NAMES = join(SYN, LIB_NAMES);
+    static final int SYN_COUNT = SYN.length, COUNT = NAMES.length;
+    /** Categories: first index of each one (the last entry is COUNT). */
+    static final String[] CATS = {"مولّدة وهادئة", "الأمطار", "الطبيعة", "الحيوانات", "أشياء", "أماكن", "مواصلات", "ضجيج", "نبضات ثنائية (بسمّاعات)"};
+    static final int[] CAT_START = {0, 8, 14, 22, 28, 32, 38, 40, 41};
+
+    private static String[] join(String[] a, String[] b) {
+        String[] o = new String[a.length + b.length];
+        System.arraycopy(a, 0, o, 0, a.length);
+        System.arraycopy(b, 0, o, a.length, b.length);
+        return o;
+    }
+
+    static String desc(int i) {
+        return i < SYN_COUNT ? DESC[i] : null;
+    }
+
+    /** Two-step picker (category, then sound). cb gets the sound index, or -1 for "none" when withNone is true. */
+    static void choose(Context c, boolean withNone, String noneLabel, int current, Ui.IntCb cb) {
+        final int extra = withNone ? 1 : 0;
+        final String[] cats = new String[CATS.length + extra];
+        int curCat = -1;
+        for (int k = 0; k < CATS.length; k++) {
+            cats[k] = CATS[k];
+            int hi = k + 1 < CATS.length ? CAT_START[k + 1] : COUNT;
+            if (current >= CAT_START[k] && current < hi) curCat = k;
+        }
+        if (withNone) cats[CATS.length] = noneLabel;
+        final int cc = withNone && current < 0 ? CATS.length : curCat;
+        Pick.choose(c, "أصوات التركيز", cats, cc, k -> {
+            if (k >= CATS.length) {
+                cb.on(-1);
+                return;
+            }
+            final int lo = CAT_START[k], hi = k + 1 < CATS.length ? CAT_START[k + 1] : COUNT;
+            String[] items = new String[hi - lo];
+            for (int i = lo; i < hi; i++) items[i - lo] = NAMES[i];
+            Pick.choose(c, CATS[k], items, current >= lo && current < hi ? current - lo : -1, w -> cb.on(lo + w));
+        });
+    }
 
     private static volatile AudioTrack live;
+    private static volatile android.media.MediaPlayer livePlayer;
+    private android.media.MediaPlayer player;
     private volatile boolean running;
     private Thread worker;
 
@@ -51,6 +96,13 @@ public class NoiseService extends Service {
 
     static void setVolume(Context c, int percent) {
         Store.putI(c, "noise_vol", percent);
+        android.media.MediaPlayer mp = livePlayer;
+        if (mp != null) {
+            try {
+                mp.setVolume(percent / 100f, percent / 100f);
+            } catch (Throwable ignored) {
+            }
+        }
         AudioTrack t = live;
         if (t != null) {
             try {
@@ -108,9 +160,55 @@ public class NoiseService extends Service {
             } catch (InterruptedException ignored) {
             }
         }
+        releasePlayer();
+        if (type >= SYN_COUNT) {
+            startPlayer(type - SYN_COUNT);
+            return;
+        }
         running = true;
         worker = new Thread(() -> generate(type), "noise");
         worker.start();
+    }
+
+    private void startPlayer(int idx) {
+        try (android.content.res.AssetFileDescriptor afd = getAssets().openFd("sounds/" + LIB_FILES[idx])) {
+            final android.media.MediaPlayer m = new android.media.MediaPlayer();
+            m.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            m.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            m.setLooping(true);
+            float v = Store.i(this, "noise_vol", 60) / 100f;
+            m.setVolume(v, v);
+            m.setOnPreparedListener(mp -> mp.start());
+            m.setOnErrorListener((mp, what, extra) -> {
+                Store.putB(this, "noise_on", false);
+                stopSelf();
+                return true;
+            });
+            m.prepareAsync();
+            player = m;
+            livePlayer = m;
+        } catch (Throwable t) {
+            Store.putB(this, "noise_on", false);
+            stopSelf();
+        }
+    }
+
+    private void releasePlayer() {
+        android.media.MediaPlayer m = player;
+        player = null;
+        livePlayer = null;
+        if (m != null) {
+            try {
+                m.stop();
+            } catch (Throwable ignored) {
+            }
+            try {
+                m.release();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     // ------------------------------------------------------------------ synthesis
@@ -431,6 +529,7 @@ public class NoiseService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        releasePlayer();
         super.onDestroy();
     }
 }
