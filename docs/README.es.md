@@ -4,7 +4,7 @@
 
 [English](../README.md) · [العربية](README.ar.md) · [Français](README.fr.md) · **Español** · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · [Português (Brasil)](README.pt-BR.md) · [Bahasa Indonesia](README.id.md) · [Italiano](README.it.md) · [اردو](README.ur.md) · [فارسی](README.fa.md) · [Nederlands](README.nl.md)
 
-Desarrollado por [Salman](https://github.com/slman14422003-create) con Claude (Anthropic).
+Desarrollado por Salman con Claude (Anthropic).
 
 ## Funciones
 
@@ -23,4 +23,4 @@ Desarrollado por [Salman](https://github.com/slman14422003-create) con Claude (A
 
 ## Descarga
 
-[Última versión](https://github.com/slman14422003-create/ToDo/releases/latest)
+[Última versión](../../../releases/latest)

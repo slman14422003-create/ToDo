@@ -4,7 +4,7 @@
 
 [English](../README.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · **Português (Brasil)** · [Bahasa Indonesia](README.id.md) · [Italiano](README.it.md) · [اردو](README.ur.md) · [فارسی](README.fa.md) · [Nederlands](README.nl.md)
 
-Desenvolvido por [Salman](https://github.com/slman14422003-create) com Claude (Anthropic).
+Desenvolvido por Salman com Claude (Anthropic).
 
 ## Recursos
 
@@ -23,4 +23,4 @@ Desenvolvido por [Salman](https://github.com/slman14422003-create) com Claude (A
 
 ## Download
 
-[Última versão](https://github.com/slman14422003-create/ToDo/releases/latest)
+[Última versão](../../../releases/latest)

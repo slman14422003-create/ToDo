@@ -4,7 +4,7 @@
 
 [English](../README.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · **日本語** · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · [Português (Brasil)](README.pt-BR.md) · [Bahasa Indonesia](README.id.md) · [Italiano](README.it.md) · [اردو](README.ur.md) · [فارسی](README.fa.md) · [Nederlands](README.nl.md)
 
-[Salman](https://github.com/slman14422003-create) が Claude（Anthropic）と共同で開発。
+Salman が Claude（Anthropic）と共同で開発。
 
 ## 機能
 
@@ -23,4 +23,4 @@
 
 ## ダウンロード
 
-[最新リリース](https://github.com/slman14422003-create/ToDo/releases/latest)
+[最新リリース](../../../releases/latest)

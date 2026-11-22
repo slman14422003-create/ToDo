@@ -4,7 +4,7 @@
 
 [English](../README.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Español](README.es.md) · [Deutsch](README.de.md) · **Türkçe** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · [Português (Brasil)](README.pt-BR.md) · [Bahasa Indonesia](README.id.md) · [Italiano](README.it.md) · [اردو](README.ur.md) · [فارسی](README.fa.md) · [Nederlands](README.nl.md)
 
-[Salman](https://github.com/slman14422003-create) tarafından Claude (Anthropic) ile geliştirildi.
+Salman tarafından Claude (Anthropic) ile geliştirildi.
 
 ## Özellikler
 
@@ -23,4 +23,4 @@
 
 ## İndir
 
-[Son sürüm](https://github.com/slman14422003-create/ToDo/releases/latest)
+[Son sürüm](../../../releases/latest)

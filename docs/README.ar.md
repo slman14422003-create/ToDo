@@ -6,7 +6,7 @@
 
 [English](../README.md) · **العربية** · [Français](README.fr.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · [Português (Brasil)](README.pt-BR.md) · [Bahasa Indonesia](README.id.md) · [Italiano](README.it.md) · [اردو](README.ur.md) · [فارسی](README.fa.md) · [Nederlands](README.nl.md)
 
-من تطوير [سلمان](https://github.com/slman14422003-create) بمشاركة Claude (Anthropic).
+من تطوير سلمان بمشاركة Claude (Anthropic).
 
 ## الميزات
 
@@ -25,6 +25,6 @@
 
 ## التحميل
 
-[آخر إصدار](https://github.com/slman14422003-create/ToDo/releases/latest)
+[آخر إصدار](../../../releases/latest)
 
 </div>
