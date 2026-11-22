@@ -15,6 +15,7 @@ final class CrashGuard {
     static void install(Application app) {
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            CrashActivity.save(app, e);
             try {
                 Backup.writeFile(app, Backup.CRASH);
                 new File(app.getFilesDir(), Backup.FLAG).createNewFile();

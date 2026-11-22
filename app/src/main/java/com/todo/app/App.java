@@ -25,10 +25,26 @@ public class App extends Application {
             android.os.Process.killProcess(android.os.Process.myPid());
             System.exit(0);
         }
-        CrashGuard.install(this);
-        Lang.init(this);
-        Appearance.applyMode(this);
-        Notif.init(this);
+        try {
+            CrashGuard.install(this);
+        } catch (Throwable e) {
+            CrashActivity.save(this, e);
+        }
+        try {
+            Lang.init(this);
+        } catch (Throwable e) {
+            CrashActivity.save(this, e);
+        }
+        try {
+            Appearance.applyMode(this);
+        } catch (Throwable e) {
+            CrashActivity.save(this, e);
+        }
+        try {
+            Notif.init(this);
+        } catch (Throwable e) {
+            CrashActivity.save(this, e);
+        }
         Bus.attach(this);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override

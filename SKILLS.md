@@ -100,3 +100,6 @@
 - المعالج والمقدمة: هدف الدراسة اليومي (goal_min) بـ Stepper، وزر «ولّد خطة مبدئية» بالمعالج (WizardActivity.starterPlan) بجلسات دراسة ومراجعة موزّعة على Fmt.order، من غير تداخل، مع Ui.undoToast للتراجع.
 - R8: قواعد keep للمستقبِلات والودجت وSheetActivity وFileProvider.
 - لسا ما انعملت: ترجمة assembleDebug وlint وassembleRelease، لازم تتشغّل على جهاز فيه SDK.
+
+## شاشة الأخطاء (CrashActivity)
+- أُضيفت `CrashActivity` تعرض آخر خطأ بالتشغيل مع زري نسخ ومشاركة، و`CrashGuard` بيحفظ الأثر بالملف `last_crash.txt`، و`MainActivity.build` ملفوف بـ try/catch، وتهيئة `App` محمية لكل خطوة.

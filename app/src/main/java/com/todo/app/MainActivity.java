@@ -89,6 +89,16 @@ public class MainActivity extends BaseActivity implements TabView.Host {
             }
         });
         super.onCreate(savedInstanceState);
+        try {
+            build(savedInstanceState);
+        } catch (Throwable t) {
+            CrashActivity.save(this, t);
+            reveal(0);
+            CrashActivity.showPending(this);
+        }
+    }
+
+    private void build(Bundle savedInstanceState) {
         LinearLayout root = new LinearLayout(this);
         rootView = root;
         root.setOrientation(LinearLayout.VERTICAL);
@@ -153,6 +163,7 @@ public class MainActivity extends BaseActivity implements TabView.Host {
             }, 1100);
         }
 
+        CrashActivity.showPending(this);
         Updater.background(this);
 
         if (Build.VERSION.SDK_INT >= 33 && !Store.b(this, "asked_notif", false)
