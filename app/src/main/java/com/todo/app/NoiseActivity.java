@@ -22,7 +22,7 @@ public class NoiseActivity extends SheetActivity {
             final int type = i;
             final boolean sel = on && cur == i;
             LinearLayout row = Ui.row(this, sel ? R.drawable.ic_pause_fill : R.drawable.ic_play_fill, sel ? R.color.ok : R.color.accent,
-                    NoiseService.NAMES[i], sel ? "شغّال" : null, false, v -> {
+                    NoiseService.NAMES[i], sel ? "شغّال" : NoiseService.DESC[i], false, v -> {
                         if (sel) NoiseService.stop(this);
                         else NoiseService.play(this, type);
                         render();
@@ -56,6 +56,6 @@ public class NoiseActivity extends SheetActivity {
         LinearLayout g3 = addGroup();
         Ui.addRow(g3, Ui.switchRow(this, R.drawable.ic_timer, R.color.info, "إيقاف الصوت لما تخلص الجلسة", null,
                 Store.b(this, "noise_stop", true), (btn, v) -> Store.putB(this, "noise_stop", v)), true);
-        body.addView(Ui.footnote(this, "الأصوات مولّدة داخل التطبيق، ما بتحتاج إنترنت. الضجيج البني والمطر بيساعدوا كتير على عزل الأصوات المزعجة."));
+        body.addView(Ui.footnote(this, "أصوات هادئة ومريحة مولّدة داخل التطبيق، ما بتحتاج إنترنت. بتبدأ بنعومة وبتضل شغالة حتى لو انتقلت لشاشة ثانية، وبتقدر تشغّلها كمان من شاشة الاستعداد."));
     }
 }

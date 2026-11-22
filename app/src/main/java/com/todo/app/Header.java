@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -52,18 +51,13 @@ final class Header extends LinearLayout {
         addView(actions, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
     }
 
-    private static final int[] G_START = {R.color.tab_timer_start, R.color.tab_tasks_start, R.color.tab_plan_start,
-            R.color.tab_alerts_start, R.color.tab_more_start};
-    private static final int[] G_END = {R.color.tab_timer_end, R.color.tab_tasks_end, R.color.tab_plan_end,
-            R.color.tab_alerts_end, R.color.tab_more_end};
 
-    /** Soft vertical gradient behind the header, one hue per tab (NavBar.TIMER ... NavBar.MORE). */
+    /**
+     * Kept for every tab header. The old per-tab tint started below the status bar, so the bar and the header were two
+     * different colours. The header now sits flat on the screen colour, so the status bar and the app are one surface.
+     */
     Header tab(int index) {
-        int i = Math.max(0, Math.min(G_START.length - 1, index));
-        Context c = getContext();
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Ui.color(c, G_START[i]), Ui.color(c, G_END[i])});
-        setBackground(g);
+        setBackgroundColor(0);
         return this;
     }
 

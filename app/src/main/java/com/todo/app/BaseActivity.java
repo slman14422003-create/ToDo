@@ -32,9 +32,27 @@ public abstract class BaseActivity extends AppCompatActivity {
         return PUSH;
     }
 
+    /** False for screens that set their own window colour (grouped, black StandBy, strict). They paint their own bars. */
+    protected boolean usesDefaultBackground() {
+        return !(this instanceof SheetActivity) && !(this instanceof StandByActivity) && !(this instanceof StrictActivity)
+                && !(this instanceof WizardActivity);
+    }
+
     /** iOS inset-grouped screens sit on grey in day mode; the window follows so no white strip shows. */
     protected void useGroupedBackground() {
-        getWindow().setBackgroundDrawable(new ColorDrawable(Ui.color(this, R.color.bg_group)));
+        int c = Ui.color(this, R.color.bg_group);
+        getWindow().setBackgroundDrawable(new ColorDrawable(c));
+        paintSystemBars(c);
+    }
+
+    /** Makes the status and navigation bars the same colour as the screen (older Android paints them itself). */
+    @SuppressWarnings("deprecation")
+    protected void paintSystemBars(int color) {
+        try {
+            getWindow().setStatusBarColor(color);
+            getWindow().setNavigationBarColor(color);
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
@@ -49,6 +67,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     @Override
     protected void onPostCreate(Bundle savedInstanceState) {
         super.onPostCreate(savedInstanceState);
+        if (usesDefaultBackground()) paintSystemBars(Ui.color(this, R.color.bg));
         try {
             WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
             final View root = findViewById(android.R.id.content);

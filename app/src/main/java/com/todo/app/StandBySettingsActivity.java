@@ -126,6 +126,22 @@ public class StandBySettingsActivity extends SheetActivity {
                     render();
                 })), true);
 
+        // ---- calm sound
+        body.addView(Ui.sectionTitle(this, "الصوت"));
+        LinearLayout gs = addGroup();
+        final String[] soundNames = new String[NoiseService.COUNT + 1];
+        soundNames[0] = "بدون";
+        System.arraycopy(NoiseService.NAMES, 0, soundNames, 1, NoiseService.COUNT);
+        final int soundCur = Math.max(0, Math.min(NoiseService.COUNT, Store.i(this, "sb_sound", -1) + 1));
+        Ui.addRow(gs, Ui.row(this, R.drawable.ic_headphones, R.color.info, "صوت هادئ مع الاستعداد", soundNames[soundCur], true,
+                v -> Pick.choose(this, "الصوت", soundNames, soundCur, w -> {
+                    Store.putI(this, "sb_sound", w - 1);
+                    render();
+                })), true);
+        Ui.addRow(gs, Ui.switchRow(this, R.drawable.ic_sound, R.color.accent, "إيقاف الصوت عند إغلاق الاستعداد", null,
+                Store.i(this, "sb_sound_stop", 1) == 1, (b, on) -> Store.putI(this, "sb_sound_stop", on ? 1 : 0)), true);
+        body.addView(Ui.footnote(this, "بتقدر كمان تغيّر الصوت من زر ♪ فوق شاشة الاستعداد."));
+
         // ---- screen care
         body.addView(Ui.sectionTitle(this, "حماية الشاشة"));
         LinearLayout g4 = addGroup();

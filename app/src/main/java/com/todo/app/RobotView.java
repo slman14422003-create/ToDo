@@ -15,11 +15,11 @@ import android.view.View;
 
 /** The study buddy on the Timer tab: a character inside a progress ring, with a speech bubble and a few gestures. */
 final class RobotView extends View {
-    static final int CHAR_ROBOT = RobotArt.CHAR_ROBOT, CHAR_CAT = RobotArt.CHAR_CAT, CHAR_ASTRONAUT = RobotArt.CHAR_ASTRONAUT;
+    static final int CHAR_ROBOT = RobotArt.CHAR_ROBOT, CHAR_CAT = RobotArt.CHAR_CAT, CHAR_ASTRONAUT = RobotArt.CHAR_OWL;
     static final int IDLE = RobotArt.IDLE, FOCUS = RobotArt.FOCUS, BREAK = RobotArt.BREAK, DONE = RobotArt.DONE,
             OVERDUE = RobotArt.OVERDUE, PAUSED = RobotArt.PAUSED, STRICT = RobotArt.STRICT;
     private static final String[] STATE_NAMES = {"جالس", "يركّز معك", "في استراحة", "أنهى الجلسة", "قلقان من التأخير", "نعسان", "جدّي"};
-    private static final String[] CHAR_NAMES = {"روبوت", "قط", "رائد فضاء"};
+    private static final String[] CHAR_NAMES = {"روبوت", "قطة", "بومة"};
 
     interface Action {
         void run();
