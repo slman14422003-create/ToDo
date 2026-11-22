@@ -189,89 +189,91 @@ public class NoiseService extends Service {
         }
     }
 
-    /** Soft rain: warm filtered hiss plus very gentle drops. */
+    /** Three cascaded one-pole low-passes (18 dB/octave): removes the "shhh" of plain noise, leaves only a warm rumble. */
+    private static double lp3(double[] st, double x, double a) {
+        st[0] += a * (x - st[0]);
+        st[1] += a * (st[0] - st[1]);
+        st[2] += a * (st[1] - st[2]);
+        return st[2];
+    }
+
+    /** Soft rain: a very dark, quiet bed of sound and mostly gentle drops. No bright hiss at all. */
     private Voice softRain(final Random rnd) {
-        final double a1 = lpCoef(2600), a2 = lpCoef(90), a3 = lpCoef(0.15);
-        final double[] s = new double[4];
-        final Drops d = new Drops(rnd, 38, 1400, 3200, 90, 260, 0.05);
+        final double a1 = lpCoef(550), a2 = lpCoef(70);
+        final double[] s = new double[3];
+        final double[] hp = new double[1];
+        final Drops d = new Drops(rnd, 46, 520, 1500, 90, 300, 0.06);
         return () -> {
             double w = rnd.nextDouble() * 2 - 1;
-            s[0] += a1 * (w - s[0]);
-            s[1] += a2 * (s[0] - s[1]);
-            double band = s[0] - s[1];           // remove rumble
-            s[2] += a3 * ((rnd.nextDouble() * 2 - 1) - s[2]); // very slow intensity drift
-            double swell = 0.85 + 0.6 * s[2];
-            return band * 0.55 * swell + d.next();
+            double lo = lp3(s, w, a1);
+            hp[0] += a2 * (lo - hp[0]);
+            return (lo - hp[0]) * 1.5 + d.next();
         };
     }
 
-    /** Rain on a window: darker hiss with rounder, lower drops. */
+    /** Rain on a window: soft round taps with a faint low bed. */
     private Voice windowRain(final Random rnd) {
-        final double a1 = lpCoef(1500), a2 = lpCoef(120);
-        final double[] s = new double[2];
-        final Drops d = new Drops(rnd, 11, 420, 1100, 380, 900, 0.085);
-        final Drops d2 = new Drops(rnd, 30, 1600, 3000, 90, 200, 0.03);
+        final double a1 = lpCoef(420), a2 = lpCoef(70);
+        final double[] s = new double[3];
+        final double[] hp = new double[1];
+        final Drops d = new Drops(rnd, 9, 300, 800, 420, 900, 0.09);
+        final Drops d2 = new Drops(rnd, 26, 600, 1400, 90, 220, 0.035);
         return () -> {
             double w = rnd.nextDouble() * 2 - 1;
-            s[0] += a1 * (w - s[0]);
-            s[1] += a2 * (s[0] - s[1]);
-            return (s[0] - s[1]) * 0.32 + d.next() + d2.next();
+            double lo = lp3(s, w, a1);
+            hp[0] += a2 * (lo - hp[0]);
+            return (lo - hp[0]) * 1.1 + d.next() + d2.next();
         };
     }
 
-    /** Waves: noise whose loudness and brightness swell slowly, with a soft foam tail. */
+    /** Waves: deep, slow swell. Only low frequencies, so it breathes instead of hissing. */
     private Voice waves(final Random rnd) {
         final double[] s = new double[3];
+        final double[] hp = new double[1];
         final double[] n = {0};
         final double w1 = 2.0 * Math.PI / (RATE * 9.0), w2 = 2.0 * Math.PI / (RATE * 13.7);
         return () -> {
             n[0] += 1;
             double sw = 0.5 + 0.5 * Math.sin(w1 * n[0]);
             double sw2 = 0.5 + 0.5 * Math.sin(w2 * n[0] + 1.3);
-            double e = Math.pow(0.6 * sw + 0.4 * sw2, 2.0);          // slow swell
-            double cutoff = 280 + 1100 * e;                         // brighter as it breaks
-            double a = lpCoef(cutoff);
-            double w = rnd.nextDouble() * 2 - 1;
-            s[0] += a * (w - s[0]);
-            s[1] += a * (s[0] - s[1]);
-            s[2] += lpCoef(60) * (s[1] - s[2]);
-            return (s[1] - s[2]) * (0.25 + 1.5 * e);
+            double e = Math.pow(0.6 * sw + 0.4 * sw2, 2.0);
+            double lo = lp3(s, rnd.nextDouble() * 2 - 1, lpCoef(140 + 380 * e));
+            hp[0] += lpCoef(40) * (lo - hp[0]);
+            return (lo - hp[0]) * (0.7 + 3.2 * e);
         };
     }
 
-    /** Breeze: band of air with a slowly wandering centre and strength. */
+    /** Breeze: a soft low whoosh that drifts slowly. */
     private Voice breeze(final Random rnd) {
-        final double[] s = new double[4];
+        final double[] s = new double[3];
+        final double[] hp = new double[1];
         final double[] n = {0};
         final double w1 = 2.0 * Math.PI / (RATE * 11.0), w2 = 2.0 * Math.PI / (RATE * 7.3), w3 = 2.0 * Math.PI / (RATE * 19.0);
         return () -> {
             n[0] += 1;
-            double g = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(w1 * n[0])) * (0.55 + 0.45 * Math.sin(w3 * n[0] + 0.7));
-            double hz = 350 + 450 * (0.5 + 0.5 * Math.sin(w2 * n[0]));
-            double a = lpCoef(hz);
-            double w = rnd.nextDouble() * 2 - 1;
-            s[0] += a * (w - s[0]);
-            s[1] += a * (s[0] - s[1]);
-            s[2] += lpCoef(70) * (s[1] - s[2]);
-            return (s[1] - s[2]) * g * 1.6;
+            double g = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(w1 * n[0])) * (0.55 + 0.45 * Math.sin(w3 * n[0] + 0.7));
+            double hz = 160 + 220 * (0.5 + 0.5 * Math.sin(w2 * n[0]));
+            double lo = lp3(s, rnd.nextDouble() * 2 - 1, lpCoef(hz));
+            hp[0] += lpCoef(45) * (lo - hp[0]);
+            return (lo - hp[0]) * g * 3.0;
         };
     }
 
-    /** Brook: smooth water body plus little rising "bubble" tones. */
+    /** Brook: dark water body and soft rising bubbles. */
     private Voice brook(final Random rnd) {
-        final double a1 = lpCoef(1800), a2 = lpCoef(260);
+        final double a1 = lpCoef(480), a2 = lpCoef(90);
         final double[] s = new double[3];
+        final double[] hp = new double[1];
         final double[] f = new double[10], amp = new double[10], ph = new double[10];
         return () -> {
-            double w = rnd.nextDouble() * 2 - 1;
-            s[0] += a1 * (w - s[0]);
-            s[1] += a2 * (s[0] - s[1]);
-            double base = (s[0] - s[1]) * 0.34;
-            if (rnd.nextDouble() < 22.0 / RATE) {
+            double lo = lp3(s, rnd.nextDouble() * 2 - 1, a1);
+            hp[0] += a2 * (lo - hp[0]);
+            double base = (lo - hp[0]) * 1.2;
+            if (rnd.nextDouble() < 20.0 / RATE) {
                 for (int i = 0; i < f.length; i++) {
                     if (amp[i] < 0.001) {
-                        f[i] = 500 + 900 * rnd.nextDouble();
-                        amp[i] = 0.025 + 0.04 * rnd.nextDouble();
+                        f[i] = 380 + 520 * rnd.nextDouble();
+                        amp[i] = 0.03 + 0.04 * rnd.nextDouble();
                         ph[i] = 0;
                         break;
                     }
@@ -281,28 +283,26 @@ public class NoiseService extends Service {
             for (int i = 0; i < f.length; i++) {
                 if (amp[i] > 0.001) {
                     ph[i] += 2.0 * Math.PI * f[i] / RATE;
-                    f[i] *= 1.00028; // bubbles glide upward
+                    f[i] *= 1.00022;
                     b += Math.sin(ph[i]) * amp[i];
-                    amp[i] *= 0.9993;
+                    amp[i] *= 0.9992;
                 }
             }
             return base + b;
         };
     }
 
-    /** Quiet night: faint wind plus distant, soft cricket chirps. */
+    /** Quiet night: almost silence, a faint low breath and soft distant crickets. */
     private Voice night(final Random rnd) {
-        final double a1 = lpCoef(420);
-        final double[] s = new double[2];
+        final double[] s = new double[3];
+        final double[] hp = new double[1];
         final double[] n = {0};
         final double[] ph = {0, 0};
         return () -> {
             n[0] += 1;
-            double w = rnd.nextDouble() * 2 - 1;
-            s[0] += a1 * (w - s[0]);
-            s[1] += lpCoef(50) * (s[0] - s[1]);
-            double air = (s[0] - s[1]) * 0.22;
-            // two crickets with slightly different pitch and rhythm: bursts of three quick chirps
+            double lo = lp3(s, rnd.nextDouble() * 2 - 1, lpCoef(180));
+            hp[0] += lpCoef(40) * (lo - hp[0]);
+            double air = (lo - hp[0]) * 0.9;
             double t = n[0] / RATE;
             double c = 0;
             for (int k = 0; k < 2; k++) {
@@ -310,12 +310,12 @@ public class NoiseService extends Service {
                 double pos = (t + k * 0.8) % period;
                 double env = 0;
                 if (pos < 0.42) {
-                    double chirp = (pos * 7.5) % 1.0;           // 3 chirps in ~0.4 s
+                    double chirp = (pos * 7.5) % 1.0;
                     env = chirp < 0.55 ? Math.sin(Math.PI * chirp / 0.55) : 0;
                     env *= env;
                 }
-                ph[k] += 2.0 * Math.PI * (k == 0 ? 4300.0 : 4650.0) / RATE;
-                c += Math.sin(ph[k]) * env * 0.022;
+                ph[k] += 2.0 * Math.PI * (k == 0 ? 3100.0 : 3350.0) / RATE;
+                c += Math.sin(ph[k]) * env * 0.02;
             }
             return air + c;
         };
@@ -415,7 +415,7 @@ public class NoiseService extends Service {
                 g *= g;
                 n++;
                 s = Math.tanh(s * 1.1) * g;            // soft limiter: never harsh or clipped
-                smooth += 0.55 * (s - smooth);          // last gentle smoothing of any sharp edge
+                smooth += lpCoef(1900) * (s - smooth);  // final dark low-pass: nothing above ~2 kHz reaches the speaker
                 out[i] = (short) (smooth * 22000);
             }
             if (track.write(out, 0, out.length) < 0) break;
