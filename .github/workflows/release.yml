@@ -79,11 +79,29 @@ jobs:
       - name: Build signed release APK
         run: gradle assembleRelease --stacktrace
 
+      - name: Key lineage for phones with the previous key (optional)
+        id: lineage
+        env:
+          OLD_KEYSTORE_BASE64: ${{ secrets.OLD_KEYSTORE_BASE64 }}
+          OLD_KEYSTORE_PASSWORD: ${{ secrets.OLD_KEYSTORE_PASSWORD }}
+          OLD_KEY_ALIAS: ${{ secrets.OLD_KEY_ALIAS }}
+          OLD_KEY_PASSWORD: ${{ secrets.OLD_KEY_PASSWORD }}
+        run: |
+          APK="$(ls app/build/outputs/apk/release/*.apk | head -n1)"
+          bash .github/scripts/lineage.sh "$APK"
+          if [ -n "$OLD_KEYSTORE_BASE64" ] && [ -n "$OLD_KEYSTORE_PASSWORD" ]; then echo "applied=true" >> "$GITHUB_OUTPUT"; else echo "applied=false" >> "$GITHUB_OUTPUT"; fi
+
       - name: Verify signature
         run: |
           APK="$(ls app/build/outputs/apk/release/*.apk | head -n1)"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | tee "$RUNNER_TEMP/cert.txt"
-          grep -q "Signer #1 certificate DN: CN=ToDo Studio" "$RUNNER_TEMP/cert.txt" || { echo "::error::APK is not signed with the permanent key"; exit 1; }
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$TOOLS/apksigner" verify -v --print-certs "$APK" | tee "$RUNNER_TEMP/cert.txt"
+          grep -q "Verifies" "$RUNNER_TEMP/cert.txt" || { echo "::error::APK signature does not verify"; exit 1; }
+          if [ "${{ steps.lineage.outputs.applied }}" = "true" ]; then
+            grep -q "v3 scheme (APK Signature Scheme v3): true" "$RUNNER_TEMP/cert.txt" || { echo "::error::v3 signature with the key lineage is missing"; exit 1; }
+          else
+            grep -q "Signer #1 certificate DN: CN=ToDo Studio" "$RUNNER_TEMP/cert.txt" || { echo "::error::APK is not signed with the permanent key"; exit 1; }
+          fi
 
       - name: Collect files
         run: |

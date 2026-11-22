@@ -82,10 +82,24 @@ public class IntroActivity extends BaseActivity {
     private GestureDetector gestures;
     private boolean holding;
     private int index = -1;
+    private boolean first;
 
     @Override
     protected int transition() {
-        return ZOOM;
+        return first ? PUSH : ZOOM;
+    }
+
+    private void toWizard() {
+        Intent w = new Intent(this, WizardActivity.class);
+        if (first) {
+            w.putExtra("first", true);
+            startActivity(w);
+            finish();
+            overridePendingTransition(R.anim.setup_enter, R.anim.setup_exit);
+        } else {
+            finish();
+            startActivity(w);
+        }
     }
 
     private static int tintOf(int page) {
@@ -99,8 +113,20 @@ public class IntroActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        // marked as seen right away, so a crash or a back press never traps the student in the intro
+        first = getIntent().getBooleanExtra("first", false);
         Store.putB(this, "intro_done", true);
+        if (first) Store.putB(this, "setup_wip", true);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (first) {
+                    if (index > 0) go(index - 1);
+                    else moveTaskToBack(true);
+                } else {
+                    finish();
+                }
+            }
+        });
 
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(Ui.color(this, R.color.bg));
@@ -129,7 +155,10 @@ public class IntroActivity extends BaseActivity {
         skip.setMinimumHeight(Ui.dp(this, 48));
         skip.setGravity(Gravity.CENTER_VERTICAL);
         skip.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), 0, Ui.dp(this, 10));
-        skip.setOnClickListener(v -> finish());
+        skip.setOnClickListener(v -> {
+            if (first) toWizard();
+            else finish();
+        });
         top.addView(skip);
         root.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
@@ -174,15 +203,12 @@ public class IntroActivity extends BaseActivity {
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2);
         gl.bottomMargin = Ui.dp(this, 12);
         cta.addView(goalGroup, gl);
-        TextView build = Forms.primary(this, "ابدأ ببرنامجك", v -> {
-            finish();
-            startActivity(new Intent(this, WizardActivity.class));
-        });
+        TextView build = Forms.primary(this, "ابدأ ببرنامجك", v -> toWizard());
         ((LinearLayout.LayoutParams) build.getLayoutParams()).setMargins(0, 0, 0, 0);
         cta.addView(build);
         TextView enter = Forms.button(this, "ادخل التطبيق", false, v -> finish());
         ((LinearLayout.LayoutParams) enter.getLayoutParams()).setMargins(0, Ui.dp(this, 10), 0, 0);
-        cta.addView(enter);
+        if (!first) cta.addView(enter);
         cta.setVisibility(View.GONE);
         root.addView(cta, new LinearLayout.LayoutParams(-1, -2));
 

@@ -34,6 +34,7 @@ public class WizardActivity extends BaseActivity {
     private static final int[] TINTS = {Ui.ACCENTS[1], Ui.ACCENTS[2], Ui.ACCENTS[3], Ui.ACCENTS[5]};
 
     private int step;
+    private boolean first;
     private boolean built;
     private Glow glow;
     private Scene scene;
@@ -46,6 +47,17 @@ public class WizardActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        first = getIntent().getBooleanExtra("first", false);
+        if (first) {
+            Store.putB(this, "setup_wip", true);
+            getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+                @Override
+                public void handleOnBackPressed() {
+                    if (step > 0) show(step - 1, true);
+                    else moveTaskToBack(true);
+                }
+            });
+        }
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         useGroupedBackground();
@@ -59,7 +71,7 @@ public class WizardActivity extends BaseActivity {
         TextView close = Ui.text(this, "إغلاق", 16, R.color.accent);
         close.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
         close.setOnClickListener(v -> finish());
-        top.addView(close);
+        if (!first) top.addView(close);
         root.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
         dots = new LinearLayout(this);
@@ -174,6 +186,15 @@ public class WizardActivity extends BaseActivity {
     }
 
     private void toPlan() {
+        if (first) {
+            Store.putB(this, "setup_done", true);
+            Store.putB(this, "setup_wip", false);
+            startActivity(new Intent(this, MainActivity.class).putExtra("tab", NavBar.PLAN).putExtra("setup_done", true)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            finish();
+            overridePendingTransition(R.anim.setup_hold, R.anim.setup_exit);
+            return;
+        }
         startActivity(new Intent(this, MainActivity.class).putExtra("tab", NavBar.PLAN)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP));
         finish();

@@ -26,6 +26,8 @@ public class MainActivity extends BaseActivity implements TabView.Host {
     private FrameLayout stageView;
     private LinearLayout rootView;
     private boolean revealed;
+    private boolean holdReveal;
+    private boolean introStarted;
     private int tab = NavBar.TIMER;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private OnBackPressedCallback backCb;
@@ -70,7 +72,8 @@ public class MainActivity extends BaseActivity implements TabView.Host {
                 } catch (Throwable ignored) {
                 }
                 final long delay = wait;
-                reveal(delay + 90);
+                if (holdReveal) ui.postDelayed(this::startSetup, delay + 40);
+                else reveal(delay + 90);
                 if (ic != null) {
                     ic.animate().setStartDelay(delay).scaleX(1.7f).scaleY(1.7f).alpha(0f).setDuration(Anim.D_MED)
                             .setInterpolator(Anim.IN).start();
@@ -82,7 +85,8 @@ public class MainActivity extends BaseActivity implements TabView.Host {
                     provider.remove();
                 }
             } catch (Throwable t) {
-                reveal(0);
+                if (holdReveal) startSetup();
+                else reveal(0);
                 try {
                     provider.remove();
                 } catch (Throwable ignored) {
@@ -90,10 +94,12 @@ public class MainActivity extends BaseActivity implements TabView.Host {
             }
         });
         super.onCreate(savedInstanceState);
+        holdReveal = savedInstanceState == null && firstRun(this);
         try {
             build(savedInstanceState);
         } catch (Throwable t) {
             CrashActivity.save(this, t);
+            holdReveal = false;
             reveal(0);
             CrashActivity.showPending(this);
         }
@@ -110,7 +116,8 @@ public class MainActivity extends BaseActivity implements TabView.Host {
         root.setAlpha(0f);
         root.setScaleX(1.05f);
         root.setScaleY(1.05f);
-        ui.postDelayed(() -> reveal(0), 1600);
+        if (holdReveal) ui.postDelayed(this::startSetup, 1700);
+        else ui.postDelayed(() -> reveal(0), 1600);
 
         tabs[0] = new TimerTab(this, this);
         tabs[1] = new TasksTab(this, this);
@@ -162,26 +169,43 @@ public class MainActivity extends BaseActivity implements TabView.Host {
 
         showTab(NavBar.TIMER, false);
         if (savedInstanceState == null) handle(getIntent());
-        if (savedInstanceState == null) CrashGuard.offerRestore(this);
-        if (savedInstanceState == null && !Store.b(this, "intro_done", false)) {
-            // first launch: the animated welcome follows the splash
-            ui.postDelayed(() -> {
-                if (!isFinishing()) Ui.openZoom(this, new Intent(this, IntroActivity.class));
-            }, 1100);
-        }
+        if (savedInstanceState == null && !holdReveal) CrashGuard.offerRestore(this);
 
         CrashActivity.showPending(this);
-        Updater.background(this);
 
-        if (Build.VERSION.SDK_INT >= 33 && !Store.b(this, "asked_notif", false)
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            Store.putB(this, "asked_notif", true);
-            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        if (!holdReveal) afterReveal(900);
+    }
+
+    static boolean firstRun(android.content.Context c) {
+        return !Store.b(c, "setup_done", false)
+                && (!Store.b(c, "intro_done", false) || Store.b(c, "setup_wip", false));
+    }
+
+    private void startSetup() {
+        if (introStarted || isFinishing()) return;
+        introStarted = true;
+        Intent in = new Intent(this, IntroActivity.class).putExtra("first", true);
+        if (Store.b(this, "intro_done", false) && Store.b(this, "setup_wip", false)) {
+            in = new Intent(this, WizardActivity.class).putExtra("first", true);
         }
+        startActivity(in);
+        overridePendingTransition(R.anim.setup_enter, R.anim.setup_hold);
+    }
+
+    private void afterReveal(long delay) {
+        ui.postDelayed(() -> {
+            if (isFinishing()) return;
+            Updater.background(this);
+            if (Build.VERSION.SDK_INT >= 33 && !Store.b(this, "asked_notif", false)
+                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                Store.putB(this, "asked_notif", true);
+                notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }, delay);
     }
 
     private void reveal(long delay) {
-        if (revealed || rootView == null) return;
+        if (holdReveal || revealed || rootView == null) return;
         revealed = true;
         rootView.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(Anim.D_LONG)
                 .setInterpolator(Anim.OUT).start();
@@ -197,6 +221,17 @@ public class MainActivity extends BaseActivity implements TabView.Host {
         super.onNewIntent(intent);
         setIntent(intent);
         handle(intent);
+        if (holdReveal && intent != null && intent.getBooleanExtra("setup_done", false)) {
+            intent.removeExtra("setup_done");
+            holdReveal = false;
+            revealed = false;
+            reveal(220);
+            final int shown = tab;
+            ui.postDelayed(() -> {
+                if (tabs[shown] != null) tabs[shown].playEnter();
+            }, 420);
+            afterReveal(1500);
+        }
     }
 
     private void handle(Intent in) {

@@ -3,6 +3,9 @@ package com.todo.app;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.content.pm.PackageInfo;
 import android.app.PendingIntent;
 import android.os.Build;
@@ -21,7 +24,9 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Checks the GitHub releases of the app, downloads the signed APK and hands it to the system installer. */
@@ -247,12 +252,51 @@ final class Updater {
         } finally {
             h.disconnect();
         }
-        PackageInfo pi = c.getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
+        PackageInfo pi = c.getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), PackageManager.GET_SIGNING_CERTIFICATES);
         if (pi == null || !c.getPackageName().equals(pi.packageName)) {
             f.delete();
             throw new IOException("الملف مو تحديث لهالتطبيق");
         }
+        try {
+            PackageInfo mine = c.getPackageManager().getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+            if (pi.getLongVersionCode() < mine.getLongVersionCode()) {
+                f.delete();
+                throw new IOException("رقم نسخة التحديث أقدم من المثبّتة");
+            }
+            Set<String> theirs = certs(pi.signingInfo);
+            Set<String> ours = certs(mine.signingInfo);
+            if (!theirs.isEmpty() && !ours.isEmpty() && !intersects(theirs, ours)) {
+                f.delete();
+                throw new IOException("التحديث موقّع بمفتاح مختلف عن نسختك المثبّتة. خذ نسخة احتياطية من المزيد، احذف التطبيق، ثم ثبّت الإصدار الجديد");
+            }
+        } catch (PackageManager.NameNotFoundException ignored) {
+        }
         return f;
+    }
+
+    /** SHA-256 of every certificate that signs the package, including older keys of a rotated signing lineage. */
+    private static Set<String> certs(SigningInfo si) {
+        Set<String> out = new HashSet<>();
+        if (si == null) return out;
+        Signature[] all = si.hasMultipleSigners() ? si.getApkContentsSigners() : si.getSigningCertificateHistory();
+        if (all == null) return out;
+        for (Signature sg : all) {
+            try {
+                byte[] d = MessageDigest.getInstance("SHA-256").digest(sg.toByteArray());
+                StringBuilder b = new StringBuilder();
+                for (byte x : d) b.append(String.format(Locale.ROOT, "%02x", x));
+                out.add(b.toString());
+            } catch (Exception ignored) {
+            }
+        }
+        return out;
+    }
+
+    private static boolean intersects(Set<String> a, Set<String> b) {
+        for (String x : a) {
+            if (b.contains(x)) return true;
+        }
+        return false;
     }
 
     /** Streams the APK into a PackageInstaller session; the result comes back to {@link InstallReceiver}. */

@@ -21,7 +21,12 @@ public class InstallReceiver extends BroadcastReceiver {
                         : (Intent) in.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (confirm != null) {
                     confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    c.startActivity(confirm);
+                    try {
+                        c.startActivity(confirm);
+                    } catch (Throwable t) {
+                        Store.putS(c, Updater.K_MSG, "افتح شاشة التحديث وجرّب التثبيت مرة ثانية");
+                        Bus.changed();
+                    }
                 }
                 return;
             }
@@ -37,7 +42,7 @@ public class InstallReceiver extends BroadcastReceiver {
                     break;
                 case PackageInstaller.STATUS_FAILURE_CONFLICT:
                 case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE:
-                    msg = "التحديث مو متوافق مع النسخة المثبّتة (توقيع مختلف)";
+                    msg = "التحديث موقّع بمفتاح مختلف. خذ نسخة احتياطية من المزيد، احذف التطبيق، ثم ثبّت الإصدار الجديد";
                     break;
                 case PackageInstaller.STATUS_FAILURE_STORAGE:
                     msg = "المساحة ما بتكفي للتثبيت";
@@ -53,7 +58,7 @@ public class InstallReceiver extends BroadcastReceiver {
                 if (raw.contains("VERSION_DOWNGRADE")) {
                     msg = "رقم نسخة التحديث أقدم من المثبّتة";
                 } else if (raw.contains("UPDATE_INCOMPATIBLE") || raw.contains("SIGNATURE")) {
-                    msg = "التحديث موقّع بمفتاح مختلف عن النسخة المثبّتة";
+                    msg = "التحديث موقّع بمفتاح مختلف. خذ نسخة احتياطية من المزيد، احذف التطبيق، ثم ثبّت الإصدار الجديد";
                 } else if (raw.contains("OLDER_SDK") || raw.contains("NEWER_SDK")) {
                     msg = "إصدار أندرويد ما بيناسب هالتحديث";
                 } else if (!raw.isEmpty()) {
