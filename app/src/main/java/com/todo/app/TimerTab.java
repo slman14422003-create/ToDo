@@ -169,7 +169,7 @@ final class TimerTab extends TabView {
         controls.setOrientation(HORIZONTAL);
         controls.setGravity(Gravity.CENTER);
         controls.setLayoutDirection(LAYOUT_DIRECTION_LTR);
-        bellBtn = Ui.iconButton(c, R.drawable.ic_bell, R.string.cd_sound, false, v -> toggleSound());
+        bellBtn = Ui.iconButton(c, R.drawable.ic_bell, R.string.cd_timer_sound, false, v -> toggleSound());
         resetBtn = Ui.iconButton(c, R.drawable.ic_refresh, R.string.cd_reset, false, v -> onReset());
         playBtn = new ImageButton(c);
         playBtn.setImageResource(R.drawable.ic_play_fill);

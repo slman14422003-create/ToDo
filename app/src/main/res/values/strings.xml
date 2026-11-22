@@ -19,7 +19,7 @@
     <string name="cd_add">إضافة</string>
     <string name="cd_prefs">تفضيلات</string>
     <string name="cd_back">رجوع</string>
-    <string name="cd_sound">الصوت</string>
+    <string name="cd_timer_sound">الصوت</string>
     <string name="cd_reset">إعادة</string>
     <string name="cd_play">تشغيل</string>
     <string name="cd_delete">حذف</string>
