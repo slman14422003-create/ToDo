@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ToDo</string>
+    <string name="nav_timer">المؤقت</string>
+    <string name="nav_tasks">المهام</string>
+    <string name="nav_plan">البرنامج</string>
+    <string name="nav_alerts">التنبيهات</string>
+    <string name="nav_more">المزيد</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="theme_auto">تلقائي</string>
+    <string name="cancel">إلغاء</string>
+    <string name="am">ص</string>
+    <string name="pm">م</string>
+    <string name="cd_strict">الوضع الصارم</string>
+    <string name="cd_standby">وضع الاستعداد</string>
+    <string name="cd_sound">أصوات التركيز</string>
+    <string name="cd_stats">إحصائياتي</string>
+    <string name="cd_add">إضافة</string>
+    <string name="cd_prefs">تفضيلات</string>
+    <string name="cd_back">رجوع</string>
+    <string name="cd_timer_sound">الصوت</string>
+    <string name="cd_reset">إعادة</string>
+    <string name="cd_play">تشغيل</string>
+    <string name="cd_delete">حذف</string>
+    <string name="cd_mic">إدخال صوتي</string>
+    <string name="cd_snooze">تأجيل</string>
+    <string name="cd_search">بحث</string>
+    <string name="cd_filter">فلاتر</string>
+    <string name="cd_skip">تخطّي</string>
+    <string name="cd_pause">إيقاف مؤقت</string>
+    <string name="cd_widget">مؤقت التركيز</string>
+    <string name="cd_robot">رفيق الدراسة</string>
+    <string name="cd_plus">زيادة</string>
+    <string name="cd_minus">إنقاص</string>
+    <string name="cd_link">ربط الجلسة بمهمة أو مادة</string>
+</resources>
