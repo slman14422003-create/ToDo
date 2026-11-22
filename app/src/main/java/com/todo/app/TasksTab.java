@@ -224,7 +224,7 @@ final class TasksTab extends TabView {
         filtersPanel.setVisibility(show ? VISIBLE : GONE);
         if (show) {
             buildFilters();
-            Anim.riseIn(filtersPanel);
+            if (Anim.level(getContext()) != Anim.OFF) Anim.riseIn(filtersPanel, 16f, 0L);
         }
         filterBtn.setImageTintList(ColorStateList.valueOf(Ui.color(getContext(),
                 show || activeFilters() > 0 ? R.color.accent : R.color.text_primary)));
