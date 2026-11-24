@@ -33,3 +33,6 @@ Refined all six timer characters with more precise detail: robot (panel seams, b
 
 ## DONE: Open daily study goal
 Daily goal is no longer limited to 1-4 hour chips: Wizard step 1 and More tab now use a Forms.Stepper (15 to 1440 min, step 15) writing goal_min. Removed GOALS/GOAL arrays.
+
+## DONE: StandBy consistency pass (StandByView.java)
+All faces now share one content zone (below clock/date, above the task line) so nothing overflows or collides in landscape; art radius is computed from the available height. Shared caption (mode then subject) added to robot, analog, sand, plant and minimal faces, which had none or only part of it. Default accent unified to orange for ring, dial, robot, analog, sand (plant stays green). Task line moved to 95% height.

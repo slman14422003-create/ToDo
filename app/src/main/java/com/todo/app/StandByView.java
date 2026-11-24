@@ -228,13 +228,35 @@ final class StandByView extends View {
         return cy - (fm.ascent + fm.descent) / 2f;
     }
 
-    private void fit(Canvas c, String s, float cx, float cy, float maxW, float maxSize, int color, Typeface tf) {
+    private float fit(Canvas c, String s, float cx, float cy, float maxW, float maxSize, int color, Typeface tf) {
         text.setTypeface(tf);
         text.setColor(color);
         text.setTextSize(maxSize * sizeMul);
         float w = text.measureText(s);
         if (w > maxW) text.setTextSize(maxSize * sizeMul * maxW / w);
         c.drawText(s, cx, baseline(text, cy), text);
+        return text.getTextSize();
+    }
+
+    private int dimC = GREY;
+
+    private int capLines() {
+        return (label.isEmpty() ? 0 : 1) + (sub.isEmpty() ? 0 : 1);
+    }
+
+    private float capH() {
+        return capLines() * Ui.dpf(getContext(), 24) + Ui.dpf(getContext(), 8);
+    }
+
+    /** The shared caption under every face: the mode, then the subject, with the same sizes and spacing. */
+    private void caption(Canvas c, float cx, float timeY, float timeSize) {
+        Context ctx = getContext();
+        float y = timeY + timeSize * 0.45f + Ui.dpf(ctx, 16);
+        if (!label.isEmpty()) {
+            line(c, label, cx, y, dimC, 16);
+            y += Ui.dpf(ctx, 24);
+        }
+        if (!sub.isEmpty()) line(c, sub, cx, y, dimC, 15);
     }
 
     private void line(Canvas c, String s, float cx, float cy, int color, float sizeDp) {
@@ -248,7 +270,7 @@ final class StandByView extends View {
         float w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
         Context ctx = getContext();
-        float cx = w / 2f, cy = h / 2f;
+        float cx = w / 2f;
         if (bgMode == 1) {
             card.setStyle(Paint.Style.FILL);
             card.setColor(Ui.alpha(bgColor, Math.round(255 * bgAlpha)));
@@ -274,41 +296,70 @@ final class StandByView extends View {
         c.translate(dx, dy);
         c.scale(k, k, cx, 0f);
         int dim = night ? 0x99FF453A : GREY;
+        dimC = dim;
+        boolean hasDate = showDate && !date.isEmpty();
         if (showRealClock) line(c, clock, cx, h * 0.07f, dim, 18);
-        if (showDate && !date.isEmpty()) line(c, date, cx, h * 0.07f + (showRealClock ? Ui.dpf(ctx, 24) : 0f), dim, 14);
+        if (hasDate) line(c, date, cx, h * 0.07f + (showRealClock ? Ui.dpf(ctx, 24) : 0f), dim, 14);
+        // one content zone shared by every face: below the clock/date, above the task line
+        float ctop = (showRealClock || hasDate)
+                ? h * 0.07f + (showRealClock && hasDate ? Ui.dpf(ctx, 24) : 0f) + Ui.dpf(ctx, 22) : h * 0.04f;
+        float cbot = taskLine.isEmpty() ? h * 0.97f : h * 0.93f - Ui.dpf(ctx, 20);
+        float avail = Math.max(Ui.dpf(ctx, 80), cbot - ctop);
+        float cyC = (ctop + cbot) / 2f;
+        float capH = capH();
+        float side = Math.min(w, avail);
         switch (style) {
-            case ROBOT:
-                drawRobot(c, w, h, cx, cy);
+            case ROBOT: {
+                float r = Math.min(side * 0.34f, (avail - capH) / 2.8f);
+                float cy0 = ctop + (avail - (2.8f * r + capH)) / 2f + 1.1f * r;
+                drawRobot(c, cx, cy0, r);
                 break;
-            case ANALOG:
-                drawAnalog(c, ctx, cx, cy, Math.min(w, h) * 0.36f);
+            }
+            case ANALOG: {
+                float r = Math.min(side * 0.36f, (avail - capH) / 2.6f);
+                float cy0 = ctop + (avail - (2.6f * r + capH)) / 2f + r;
+                drawAnalog(c, ctx, cx, cy0, r);
                 break;
-            case SAND:
-                drawSand(c, ctx, cx, cy, Math.min(w, h) * 0.36f);
+            }
+            case SAND: {
+                float r = Math.min(side * 0.34f, (avail - capH) / 2.85f);
+                float cy0 = ctop + (avail - (2.85f * r + capH)) / 2f + 1.05f * r;
+                drawSand(c, ctx, cx, cy0, r);
                 break;
-            case PLANT:
-                drawPlant(c, ctx, cx, cy, Math.min(w, h) * 0.36f);
+            }
+            case PLANT: {
+                float r = Math.min(side * 0.34f, (avail - capH) / 2.55f);
+                float cy0 = ctop + (avail - (2.55f * r + capH)) / 2f + 1.45f * r;
+                drawPlant(c, ctx, cx, cy0, r);
                 break;
-            case MINIMAL:
-                fit(c, time, cx, cy, w * 0.9f, h * 0.6f, accentColor != 0 ? accentColor : 0xFFFFFFFF, tf(Ui.thin()));
+            }
+            case MINIMAL: {
+                float ty = cyC - capH / 2f;
+                float sz = fit(c, time, cx, ty, w * 0.9f, Math.min(h * 0.6f, avail * 0.55f), accentColor != 0 ? accentColor : 0xFFFFFFFF, tf(Ui.thin()));
+                caption(c, cx, ty, sz);
                 break;
+            }
             case RING: {
-                float r = Math.min(w, h) * 0.34f;
+                float tail = Ui.dpf(ctx, 44);
+                float r = Math.min(side * 0.34f, (avail - tail) / 2.32f);
+                float cy0 = ctop + (avail - (2.32f * r + tail)) / 2f + 1.16f * r;
                 float sw = r * 0.16f;
                 stroke.setStrokeWidth(sw);
-                box.set(cx - r, cy - r, cx + r, cy + r);
+                box.set(cx - r, cy0 - r, cx + r, cy0 + r);
                 stroke.setColor(TRACK);
-                c.drawCircle(cx, cy, r, stroke);
-                stroke.setColor(accentOr(GREEN));
+                c.drawCircle(cx, cy0, r, stroke);
+                stroke.setColor(accentOr(ORANGE));
                 float sweep = 360f * (1f - progress);
                 if (sweep > 0.5f) c.drawArc(box, -90f, sweep, false, stroke);
-                fit(c, time, cx, cy - r * 0.06f, r * 1.5f, r * 0.62f, 0xFFFFFFFF, tf(Ui.light()));
-                line(c, label, cx, cy + r * 0.42f, GREY, 16);
-                line(c, sub, cx, cy + r + sw + Ui.dpf(ctx, 26), GREY, 15);
+                fit(c, time, cx, cy0 - r * 0.06f, r * 1.5f, r * 0.62f, 0xFFFFFFFF, tf(Ui.light()));
+                line(c, label, cx, cy0 + r * 0.42f, dim, 16);
+                line(c, sub, cx, cy0 + r + sw + Ui.dpf(ctx, 18), dim, 15);
                 break;
             }
             case DIAL: {
-                float r = Math.min(w, h) * 0.38f;
+                float tail = Ui.dpf(ctx, 44);
+                float r = Math.min(side * 0.38f, (avail - tail) / 2f);
+                float cy0 = ctop + (avail - (2f * r + tail)) / 2f + r;
                 int lit = Math.round(60f * (1f - progress));
                 stroke.setStrokeCap(Paint.Cap.ROUND);
                 for (int i = 0; i < 60; i++) {
@@ -317,32 +368,32 @@ final class StandByView extends View {
                     float len = r * (big ? 0.13f : 0.07f);
                     stroke.setStrokeWidth(Ui.dpf(ctx, big ? 3.2f : 2f));
                     stroke.setColor(i < lit ? accentOr(ORANGE) : TRACK);
-                    float x1 = cx + (float) Math.cos(a) * (r - len), y1 = cy + (float) Math.sin(a) * (r - len);
-                    float x2 = cx + (float) Math.cos(a) * r, y2 = cy + (float) Math.sin(a) * r;
+                    float x1 = cx + (float) Math.cos(a) * (r - len), y1 = cy0 + (float) Math.sin(a) * (r - len);
+                    float x2 = cx + (float) Math.cos(a) * r, y2 = cy0 + (float) Math.sin(a) * r;
                     c.drawLine(x1, y1, x2, y2, stroke);
                 }
-                fit(c, time, cx, cy - r * 0.04f, r * 1.2f, r * 0.5f, 0xFFFFFFFF, tf(Ui.thin()));
-                line(c, label, cx, cy + r * 0.34f, GREY, 16);
-                line(c, sub, cx, cy + r + Ui.dpf(ctx, 34), GREY, 15);
+                fit(c, time, cx, cy0 - r * 0.04f, r * 1.2f, r * 0.5f, 0xFFFFFFFF, tf(Ui.thin()));
+                line(c, label, cx, cy0 + r * 0.34f, dim, 16);
+                line(c, sub, cx, cy0 + r + Ui.dpf(ctx, 26), dim, 15);
                 break;
             }
             default: {
                 int color = night ? RED : accentOr(ORANGE);
-                fit(c, time, cx, cy - h * 0.02f, w * 0.88f, h * 0.55f, color, tf(night ? Ui.light() : Ui.thin()));
-                line(c, label, cx, cy - h * 0.24f, dim, 20);
+                fit(c, time, cx, cyC - avail * 0.02f, w * 0.88f, avail * 0.55f, color, tf(night ? Ui.light() : Ui.thin()));
+                line(c, label, cx, cyC - avail * 0.27f, dim, 20);
                 float bw = Math.min(w * 0.5f, Ui.dpf(ctx, 360));
-                float by = cy + h * 0.24f;
+                float by = cyC + avail * 0.27f;
                 stroke.setStrokeWidth(Ui.dpf(ctx, 6));
                 stroke.setColor(night ? 0x33FF453A : TRACK);
                 c.drawLine(cx - bw / 2, by, cx + bw / 2, by, stroke);
                 stroke.setColor(color);
                 float len = bw * (1f - progress);
                 if (len > 1f) c.drawLine(cx - bw / 2, by, cx - bw / 2 + len, by, stroke);
-                line(c, sub, cx, by + Ui.dpf(ctx, 34), dim, 16);
+                line(c, sub, cx, by + Ui.dpf(ctx, 30), dim, 16);
                 break;
             }
         }
-        if (!taskLine.isEmpty()) line(c, taskLine, cx, h * 0.93f, dim, 15);
+        if (!taskLine.isEmpty()) line(c, taskLine, cx, h * 0.95f, dim, 15);
         c.restore();
         if (pl != null && phraseAlpha > 0.01f) {
             float cardH = pl.getHeight() + padY * 2;
@@ -368,22 +419,23 @@ final class StandByView extends View {
         }
     }
 
-    private void drawRobot(Canvas c, float w, float h, float cx, float cy) {
+    private void drawRobot(Canvas c, float cx, float cy, float r) {
         if (art == null) art = new RobotArt(getContext());
-        float r = Math.min(w, h) * 0.34f;
         float t = Anim.level(getContext()) == Anim.OFF ? 0f : (android.os.SystemClock.uptimeMillis() - t0) / 1000f;
         float sw = r * 0.1f;
+        stroke.setStrokeCap(Paint.Cap.ROUND);
         stroke.setStrokeWidth(sw);
         box.set(cx - r, cy - r * 1.1f, cx + r, cy + r * 0.9f);
         stroke.setColor(TRACK);
         c.drawArc(box, 0f, 360f, false, stroke);
-        stroke.setColor(accentOr(GREEN));
+        stroke.setColor(accentOr(ORANGE));
         float sweep = 360f * (1f - progress);
         if (sweep > 0.5f) c.drawArc(box, -90f, sweep, false, stroke);
         int ch = RobotArt.clamp(Store.i(getContext(), "robot_char", 0));
         art.draw(c, cx, cy - r * 0.1f, r * 1.3f, t, robotState, ch, robotStreak, Store.i(getContext(), "accessories", 0), 0f);
-        fit(c, time, cx, cy + r * 1.3f, r * 1.6f, r * 0.34f, 0xFFFFFFFF, tf(Ui.light()));
-        line(c, sub, cx, cy + r * 1.3f + r * 0.32f, GREY, 15);
+        float ty = cy + r * 1.3f;
+        float sz = fit(c, time, cx, ty, r * 1.6f, r * 0.34f, 0xFFFFFFFF, tf(Ui.light()));
+        caption(c, cx, ty, sz);
     }
 
     private void drawAnalog(Canvas c, Context ctx, float cx, float cy, float r) {
@@ -414,8 +466,9 @@ final class StandByView extends View {
         card.setStyle(Paint.Style.FILL);
         card.setColor(accentOr(ORANGE));
         c.drawCircle(cx, cy, r * 0.045f, card);
-        fit(c, time, cx, cy + r * 1.28f, r * 1.2f, r * 0.3f, 0xFFFFFFFF, tf(Ui.light()));
-        line(c, label, cx, cy + r * 1.28f + r * 0.28f, GREY, 15);
+        float ty = cy + r * 1.28f;
+        float sz = fit(c, time, cx, ty, r * 1.2f, r * 0.3f, 0xFFFFFFFF, tf(Ui.light()));
+        caption(c, cx, ty, sz);
     }
 
     private void hand(Canvas c, float cx, float cy, float deg, float len, float width, int color) {
@@ -452,8 +505,9 @@ final class StandByView extends View {
             stroke.setColor(accentOr(ORANGE));
             c.drawLine(cx, cy, cx, cy + half * (1f - progress), stroke);
         }
-        fit(c, time, cx, cy + half + r * 0.4f, r * 1.3f, r * 0.34f, 0xFFFFFFFF, tf(Ui.light()));
-        line(c, label, cx, cy + half + r * 0.72f, GREY, 15);
+        float ty = cy + half + r * 0.4f;
+        float sz = fit(c, time, cx, ty, r * 1.3f, r * 0.34f, 0xFFFFFFFF, tf(Ui.light()));
+        caption(c, cx, ty, sz);
     }
 
     private void drawPlant(Canvas c, Context ctx, float cx, float cy, float r) {
@@ -487,7 +541,13 @@ final class StandByView extends View {
             card.setColor(0xFFFFD60A);
             c.drawCircle(cx, top - r * 0.05f, r * 0.06f, card);
         }
-        fit(c, time, cx, cy - r * 1.0f, r * 1.4f, r * 0.34f, 0xFFFFFFFF, tf(Ui.light()));
-        line(c, label, cx, potTop + r * 0.34f + Ui.dpf(ctx, 24), GREY, 15);
+        float ty = cy - r * 1.25f;
+        fit(c, time, cx, ty, r * 1.4f, r * 0.34f, 0xFFFFFFFF, tf(Ui.light()));
+        float cy2 = potTop + r * 0.34f + Ui.dpf(ctx, 14);
+        if (!label.isEmpty()) {
+            line(c, label, cx, cy2, dimC, 16);
+            cy2 += Ui.dpf(ctx, 24);
+        }
+        if (!sub.isEmpty()) line(c, sub, cx, cy2, dimC, 15);
     }
 }
