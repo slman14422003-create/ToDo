@@ -30,3 +30,6 @@ Files: Ui.java, Forms.java, Header.java, NavBar.java, res/values/colors.xml, res
 
 ## DONE: Characters detail pass (RobotArt.java)
 Refined all six timer characters with more precise detail: robot (panel seams, bolts, LEDs, glass glare, ear pods), cat (stripes, ringed tail, cheek fluff, paw pads), owl (feathered belly, facial discs, wing feathers, toes), bunny (fluffy tail, inner ears, teeth, foot pads), panda (shoulder band, muzzle, ear inner, pads), fox (cheek tufts, tail tip, chest point, ear fur). Only drawing code changed; states and animations untouched.
+
+## DONE: Open daily study goal
+Daily goal is no longer limited to 1-4 hour chips: Wizard step 1 and More tab now use a Forms.Stepper (15 to 1440 min, step 15) writing goal_min. Removed GOALS/GOAL arrays.

@@ -22,7 +22,6 @@ final class MoreTab extends TabView {
     private static final int[] FOCUS_MIN = {15, 20, 25, 30, 35, 40, 45, 50, 60, 90};
     private static final int[] SHORT = {3, 5, 10, 15};
     private static final int[] LONG = {10, 15, 20, 25, 30};
-    private static final int[] GOAL = {30, 60, 90, 120, 180, 240, 300, 360};
 
     private final ScrollView sv;
     private final LinearLayout content;
@@ -329,8 +328,11 @@ final class MoreTab extends TabView {
         LinearLayout g2 = Ui.group(c);
         Ui.addRow(g2, Ui.row(c, R.drawable.ic_chart, R.color.accent, "إحصائياتي", null, true, v -> open(c, StatsActivity.class)), true);
         Ui.addRow(g2, Ui.row(c, R.drawable.ic_book, R.color.violet, "موادي", Fmt.n(c, String.valueOf(Subject.all(c).size())), true, v -> open(c, SubjectsActivity.class)), true);
-        Ui.addRow(g2, Ui.row(c, R.drawable.ic_flag, R.color.bad, "هدف الدراسة اليومي", Fmt.n(c, Fmt.dur(Store.i(c, "goal_min", 120))), true,
-                v -> pick(c, "هدف اليوم", "goal_min", 120, GOAL, false)), true);
+        Ui.addRow(g2, new Forms.Stepper(c, "هدف الدراسة اليومي (دقيقة)", Store.i(c, "goal_min", 120), 15, 1440, 15, "دقيقة",
+                v -> {
+                    Store.putI(c, "goal_min", v);
+                    Bus.changed();
+                }).view, false);
         content.addView(g2);
 
         content.addView(Ui.sectionTitle(c, "أدوات الدراسة"));

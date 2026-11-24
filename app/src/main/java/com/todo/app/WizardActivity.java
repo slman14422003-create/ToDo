@@ -55,7 +55,6 @@ public class WizardActivity extends BaseActivity {
 
     private static final String[] TYPE_NAMES = {"جامعة", "مدرسة", "دراسة ذاتية"};
     private static final int[] TYPE_ICONS = {R.drawable.ic_flag, R.drawable.ic_book, R.drawable.ic_brain};
-    private static final int[] GOALS = {60, 120, 180, 240};
     private static final String[] TIME_NAMES = {"صباحًا", "ظهرًا", "مساءً", "ليلًا"};
     private static final int[] TIME_START = {8 * 60, 13 * 60, 17 * 60, 21 * 60};
     private static final int[] LENS = {45, 60, 90};
@@ -393,14 +392,10 @@ public class WizardActivity extends BaseActivity {
         controls.addView(row, rl);
 
         controls.addView(Ui.sectionTitle(this, "هدف الدراسة اليومي"));
-        String[] labels = new String[GOALS.length];
-        int sel = -1;
-        int goal = Store.i(this, "goal_min", 120);
-        for (int i = 0; i < GOALS.length; i++) {
-            labels[i] = Fmt.n(this, (GOALS[i] / 60) + " س");
-            if (GOALS[i] == goal) sel = i;
-        }
-        controls.addView(chipGroup(labels, sel, tint, i -> Store.putI(this, "goal_min", GOALS[i])));
+        LinearLayout goalGroup = Ui.group(this);
+        goalGroup.addView(new Forms.Stepper(this, "عدد الدقائق", Store.i(this, "goal_min", 120), 15, 1440, 15, "دقيقة",
+                v -> Store.putI(this, "goal_min", v)).view);
+        controls.addView(goalGroup);
     }
 
     private void styleCard(LinearLayout card, boolean on, int tint) {
