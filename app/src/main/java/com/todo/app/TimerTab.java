@@ -926,6 +926,7 @@ final class TimerTab extends TabView {
                 if (t.done) done++;
             }
         }
+        sumTasks.setPaddingRelative(Ui.dp(c, 12), 0, 0, 0);
         sumTasks.setText(total == 0 ? "ما في مهام لليوم" : Fmt.n(c, "مهام اليوم: " + done + " من " + total));
         int min = StudyLog.todayMinutes(c);
         int goal = Math.max(1, Store.i(c, "goal_min", 120));

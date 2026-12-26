@@ -1,6 +1,5 @@
 package com.todo.app;
 
-import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.EditText;
@@ -184,11 +183,11 @@ public class PlanPrefsActivity extends SheetActivity {
                 return;
             }
             int at = cur < 0 ? 7 * 60 : cur;
-            new TimePickerDialog(this, (view, h, m) -> {
+            Picker.time(this, at / 60, at % 60, null, null, (h, m) -> {
                 Store.putI(this, "p_summary_time", h * 60 + m);
                 Sched.scheduleSummary(this);
                 render();
-            }, at / 60, at % 60, Fmt.is24(this)).show();
+            });
         });
     }
 }

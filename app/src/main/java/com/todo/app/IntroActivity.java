@@ -197,7 +197,7 @@ public class IntroActivity extends BaseActivity {
         cta = new LinearLayout(this);
         cta.setOrientation(LinearLayout.VERTICAL);
         LinearLayout goalGroup = Ui.group(this);
-        goalGroup.addView(new Forms.Stepper(this, "هدف الدراسة اليومي", Store.i(this, "goal_min", 120), 15, 600, 15, "دقيقة",
+        goalGroup.addView(new Forms.Stepper(this, "هدف الدراسة اليومي", Store.i(this, "goal_min", 120), 30, 600, 30, "ساعة",
                 v -> Store.putI(this, "goal_min", v)).view);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2);
         gl.bottomMargin = Ui.dp(this, 12);

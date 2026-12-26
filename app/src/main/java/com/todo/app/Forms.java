@@ -131,7 +131,12 @@ final class Forms {
         }
 
         private void show(Context c) {
-            valueView.setText(Fmt.n(c, value + (unit.isEmpty() ? "" : " " + unit)));
+            String s = value + (unit.isEmpty() ? "" : " " + unit);
+            if (unit.equals("ساعة")) {
+                int h = value / 60, m = value % 60;
+                s = h == 0 ? m + " د" : h + " س" + (m == 0 ? "" : " و" + m + " د");
+            }
+            valueView.setText(Fmt.n(c, s));
         }
     }
 }

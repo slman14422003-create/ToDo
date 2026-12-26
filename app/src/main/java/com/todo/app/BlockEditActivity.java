@@ -16,8 +16,8 @@ import java.util.List;
 
 /** Fast add / edit sheet for a study session, review or lecture: subject, type, days, start, duration, save. */
 public class BlockEditActivity extends SheetActivity {
-    private static final int[] TYPE_OF = {Block.STUDY, Block.REVIEW, Block.LECTURE};
-    private static final String[] TYPE_LABELS = {"دراسة", "مراجعة", "محاضرة"};
+    private static final int[] TYPE_OF = {Block.STUDY, Block.REVIEW, Block.LECTURE, 4, 5};
+    private static final String[] TYPE_LABELS = {"دراسة", "مراجعة", "محاضرة", "عملي", "مناقشة"};
     /** One letter per Calendar day-of-week (1 = Sunday ... 7 = Saturday). */
     private static final String[] DAY_LETTER = {"", "ح", "ن", "ث", "ر", "خ", "ج", "س"};
     private static final int[] LENS = {30, 45, 60, 90, 120};
@@ -36,7 +36,7 @@ public class BlockEditActivity extends SheetActivity {
     private TextView endText;
     private TimeWheels wheels;
     private Forms.Stepper stepper;
-    private EditText noteField;
+    private EditText noteField, roomField, teacherField;
 
     @Override
     protected boolean showSoundBar() {
@@ -99,6 +99,12 @@ public class BlockEditActivity extends SheetActivity {
         sl.setMargins(pad, 0, pad, Ui.dp(this, Ui.T.S3));
         body.addView(seg, sl);
 
+        TextView absent = Ui.text(this, "+ تسجيل غياب (ضغطة مطوّلة للإنقاص)", Ui.T.BODY, R.color.accent);
+        absent.setPadding(pad, 0, pad, Ui.dp(this, Ui.T.S3));
+        absent.setOnClickListener(v -> absence(1));
+        absent.setOnLongClickListener(v -> { absence(-1); return true; });
+        body.addView(absent);
+
         // 3-5. days, start wheels, duration
         LinearLayout g = addGroup();
         daysRow = new LinearLayout(this);
@@ -146,6 +152,16 @@ public class BlockEditActivity extends SheetActivity {
         g.addView(stepper.view, new LinearLayout.LayoutParams(-1, -2));
         styleLens();
         refreshEnd();
+
+        // room and lecturer, for university classes
+        roomField = Forms.field(this, "القاعة (اختياري)", isNew ? "" : b.room, false);
+        teacherField = Forms.field(this, "اسم الدكتور (اختياري)", isNew ? "" : b.teacher, false);
+        for (EditText f : new EditText[]{roomField, teacherField}) {
+            f.setBackground(Ui.rect(Ui.color(this, R.color.surface), Ui.dpf(this, 12)));
+            LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-1, -2);
+            fl.setMargins(pad, 0, pad, Ui.dp(this, Ui.T.S3));
+            body.addView(f, fl);
+        }
 
         // 6. optional note
         noteHolder = new LinearLayout(this);
@@ -324,9 +340,19 @@ public class BlockEditActivity extends SheetActivity {
         noteHolder.addView(t, new LinearLayout.LayoutParams(-2, -2));
     }
 
+    private void absence(int d) {
+        if (subjectId <= 0) {
+            android.widget.Toast.makeText(this, "اختر المادة أولاً", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int n = Math.max(0, Store.i(this, "abs_" + subjectId, 0) + d);
+        Store.putI(this, "abs_" + subjectId, n);
+        android.widget.Toast.makeText(this, "غيابك بهالمادة: " + n, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
     private void showNote(String text, boolean focus) {
         noteHolder.removeAllViews();
-        noteField = Forms.field(this, "ملاحظة (اختياري، مثلاً القاعة)", text, false);
+        noteField = Forms.field(this, "ملاحظة (اختياري)", text, false);
         noteField.setBackground(Ui.rect(Ui.color(this, R.color.surface), Ui.dpf(this, 12)));
         noteHolder.addView(noteField, new LinearLayout.LayoutParams(-1, -2));
         if (focus) {
@@ -353,6 +379,8 @@ public class BlockEditActivity extends SheetActivity {
         x.subjectId = subjectId;
         x.type = type;
         x.note = note;
+        x.room = roomField.getText().toString().trim();
+        x.teacher = teacherField.getText().toString().trim();
         return x;
     }
 

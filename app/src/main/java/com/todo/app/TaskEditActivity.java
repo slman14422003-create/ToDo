@@ -1,7 +1,5 @@
 package com.todo.app;
 
-import android.app.DatePickerDialog;
-import android.app.TimePickerDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -161,7 +159,12 @@ public class TaskEditActivity extends SheetActivity {
     private void pickDate() {
         Calendar cal = Calendar.getInstance();
         if (t.due > 0) cal.setTimeInMillis(t.due);
-        DatePickerDialog d = new DatePickerDialog(this, (view, y, m, day) -> {
+        Picker.date(this, cal.getTimeInMillis(), 0, "بدون موعد", () -> {
+            t.due = 0;
+            t.hasTime = false;
+            t.remindMin = -1;
+            buildRows();
+        }, (y, m, day) -> {
             Calendar x = Calendar.getInstance();
             if (t.due > 0 && t.hasTime) {
                 x.setTimeInMillis(t.due);
@@ -175,20 +178,17 @@ public class TaskEditActivity extends SheetActivity {
             t.due = x.getTimeInMillis();
             if (t.remindMin < 0) t.remindMin = 0;
             buildRows();
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
-        d.setButton(DialogInterface.BUTTON_NEUTRAL, "بدون موعد", (dd, w) -> {
-            t.due = 0;
-            t.hasTime = false;
-            t.remindMin = -1;
-            buildRows();
         });
-        d.show();
     }
 
     private void pickTime() {
         Calendar cal = Calendar.getInstance();
         if (t.hasTime) cal.setTimeInMillis(t.due);
-        TimePickerDialog d = new TimePickerDialog(this, (view, h, m) -> {
+        Picker.time(this, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), "بدون وقت", () -> {
+            t.hasTime = false;
+            t.due = Fmt.startOfDay(t.due);
+            buildRows();
+        }, (h, m) -> {
             Calendar x = Calendar.getInstance();
             x.setTimeInMillis(t.due);
             x.set(Calendar.HOUR_OF_DAY, h);
@@ -198,13 +198,7 @@ public class TaskEditActivity extends SheetActivity {
             t.due = x.getTimeInMillis();
             t.hasTime = true;
             buildRows();
-        }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), Fmt.is24(this));
-        d.setButton(DialogInterface.BUTTON_NEUTRAL, "بدون وقت", (dd, w) -> {
-            t.hasTime = false;
-            t.due = Fmt.startOfDay(t.due);
-            buildRows();
         });
-        d.show();
     }
 
     private void pickRepeat() {

@@ -222,11 +222,19 @@ final class RobotArt {
         float sway = (float) Math.sin(t * 2.0) * 2f;
         float lx = -17f - ax * 0.4f, ly = 20f + ay;
         float rx = 17f + ax * 0.4f, ry = 20f + (state == FOCUS ? ay : state == IDLE ? 10f - sway : ay);
-        stroke(armCol, 7f);
-        cv.drawLine(-16f, 21f, lx, ly, line);
-        cv.drawLine(16f, 21f, rx, ry, line);
-        dot(cv, lx, ly, 4f, handCol);
-        dot(cv, rx, ry, 4f, handCol);
+        // curved arms that grow out of the shoulders, with a soft outline so they read against the body
+        for (int sg = -1; sg <= 1; sg += 2) {
+            float hx = sg < 0 ? lx : rx, hy = sg < 0 ? ly : ry;
+            path.reset();
+            path.moveTo(sg * 13f, 21f);
+            path.quadTo(sg * 25f, 19f + (hy - 19f) * 0.25f, hx, hy);
+            stroke(dk(armCol, 0.18f), 8.4f);
+            cv.drawPath(path, line);
+            stroke(armCol, 6.4f);
+            cv.drawPath(path, line);
+            dot(cv, hx, hy, 4.8f, dk(handCol, 0.18f));
+            dot(cv, hx, hy, 3.9f, handCol);
+        }
     }
 
     /**
@@ -349,75 +357,37 @@ final class RobotArt {
     // ---------------------------------------------------------------- characters
 
     private void drawRobot(Canvas cv, float t, int state, float open, int lv) {
-        int panel = 0x22000000;
-        // feet with soles
-        rrect(cv, -13f, 41f, -1.5f, 48.5f, 3.5f, SHELL_DARK);
-        rrect(cv, 1.5f, 41f, 13f, 48.5f, 3.5f, SHELL_DARK);
-        rrect(cv, -13f, 45.5f, -1.5f, 48.5f, 2f, dk(SHELL_DARK, 0.25f));
-        rrect(cv, 1.5f, 45.5f, 13f, 48.5f, 2f, dk(SHELL_DARK, 0.25f));
-        // body
-        rrect(cv, -17f, 13f, 17f, 44f, 13f, dk(SHELL, 0.14f));
-        rrect(cv, -17f, 13f, 17f, 41.6f, 13f, SHELL);
-        // belly panel, seams and bolts
-        rrect(cv, -11f, 20f, 11f, 38f, 7f, panel);
-        stroke(0x26000000, 1.1f);
-        cv.drawLine(-17f, 40f, 17f, 40f, line);
-        dot(cv, -13f, 18f, 1.1f, SHELL_DARK);
-        dot(cv, 13f, 18f, 1.1f, SHELL_DARK);
-        // core light
-        dot(cv, 0f, 29f, 6.8f + lv * 0.5f, Ui.alpha(accent, 0x44));
-        dot(cv, 0f, 29f, 4.4f + lv * 0.45f, accent);
-        dot(cv, 0f, 29f, 2f + lv * 0.2f, 0xCCFFFFFF);
-        // small status leds
-        boolean blink = ((int) (t * 3f)) % 2 == 0;
-        dot(cv, -7f, 35f, 1.2f, blink ? CYAN : dk(CYAN, 0.55f));
-        dot(cv, 0f, 35f, 1.2f, dk(CYAN, 0.55f));
-        dot(cv, 7f, 35f, 1.2f, blink ? dk(CYAN, 0.55f) : CYAN);
-        // arms with shoulder joints
+        int edge = dk(SHELL, 0.18f);
+        // legs, then rounded feet
+        for (int sg = -1; sg <= 1; sg += 2) {
+            rrect(cv, sg * 7f - 3f, 36f, sg * 7f + 3f, 45f, 2f, SHELL_DARK);
+            rrect(cv, sg * 8f - 7f, 42f, sg * 8f + 7f, 49f, 3.5f, edge);
+            rrect(cv, sg * 8f - 7f, 42f, sg * 8f + 7f, 47f, 3.5f, SHELL);
+        }
         arms(cv, t, state, SHELL_DARK, SHELL);
-        dot(cv, -16f, 21f, 3.3f, SHELL_DARK);
-        dot(cv, 16f, 21f, 3.3f, SHELL_DARK);
-        dot(cv, -16f, 21f, 1.3f, dk(SHELL_DARK, 0.3f));
-        dot(cv, 16f, 21f, 1.3f, dk(SHELL_DARK, 0.3f));
-        neckShadow(cv, 15f);
-        // neck ring
-        rrect(cv, -7f, 9f, 7f, 14f, 2.5f, SHELL_DARK);
-        rrect(cv, -7f, 9f, 7f, 10.6f, 1f, 0x33FFFFFF);
-
-        // antenna with a ball joint
-        stroke(SHELL_DARK, 2.6f);
-        cv.drawLine(0f, -33f, 0f, -42f, line);
-        dot(cv, 0f, -34f, 2.6f, SHELL_DARK);
-        boolean pulse = ((int) (t * 2f)) % 2 == 0;
+        // compact torso, smaller than the head
+        rrect(cv, -16f, 13f, 16f, 40f, 12f, edge);
+        rrect(cv, -15f, 13.5f, 15f, 38f, 11f, SHELL);
+        dot(cv, -13f, 21f, 3f, SHELL_DARK);
+        dot(cv, 13f, 21f, 3f, SHELL_DARK);
+        // chest core
+        dot(cv, 0f, 27f, 7.5f + lv * 0.4f, SCREEN);
+        dot(cv, 0f, 27f, 4.6f + lv * 0.4f, accent);
+        dot(cv, -1.3f, 25.6f, 1.3f, 0xCCFFFFFF);
+        rrect(cv, -6f, 9f, 6f, 15f, 2f, SHELL_DARK);
+        // antenna
+        stroke(SHELL_DARK, 2.4f);
+        cv.drawLine(0f, -35f, 0f, -43f, line);
         int bulb = state == OVERDUE ? 0xFFFF6B5E : accent;
-        dot(cv, 0f, -45f, 7.4f, Ui.alpha(bulb, pulse ? 0x40 : 0x1C));
+        dot(cv, 0f, -45f, 7f, Ui.alpha(bulb, ((int) (t * 2f)) % 2 == 0 ? 0x40 : 0x1C));
         dot(cv, 0f, -45f, 4f + lv * 0.4f, bulb);
-        dot(cv, -1.1f, -46.2f, 1.2f, 0xAAFFFFFF);
-
-        // ear pods with a lit ring
-        rrect(cv, -33f, -22f, -26f, -4f, 3.5f, accent);
-        rrect(cv, 26f, -22f, 33f, -4f, 3.5f, accent);
-        rrect(cv, -31.5f, -19f, -28f, -7f, 1.6f, 0x55FFFFFF);
-        rrect(cv, 28f, -19f, 31.5f, -7f, 1.6f, 0x55FFFFFF);
-        // head: rounded square, rim, dark screen
-        rrect(cv, -29f, -35f, 29f, 12f, 19f, dk(SHELL, 0.14f));
-        rrect(cv, -29f, -35f, 29f, 9.6f, 19f, SHELL);
-        rrect(cv, -26.5f, -32.5f, 26.5f, 6.5f, 16.5f, dk(SHELL_DARK, 0.1f));
-        rrect(cv, -24f, -30f, 24f, 4f, 14.5f, SCREEN);
-        // top highlight on the shell
-        rrect(cv, -15f, -33.5f, 6f, -31.5f, 1f, 0x66FFFFFF);
-        // faint scan lines and glass glare
-        stroke(0x14FFFFFF, 0.8f);
-        for (int i = 0; i < 5; i++) cv.drawLine(-19f, -24f + i * 6f, 19f, -24f + i * 6f, line);
-        path.reset();
-        path.moveTo(-21f, -24f);
-        path.quadTo(-12f, -29f, 2f, -29f);
-        path.lineTo(-4f, -26f);
-        path.quadTo(-14f, -25f, -21f, -20f);
-        path.close();
-        fill.setStyle(Paint.Style.FILL);
-        fill.setColor(0x1AFFFFFF);
-        cv.drawPath(path, fill);
+        // ears, head, screen
+        rrect(cv, -34f, -21f, -26f, -3f, 4f, accent);
+        rrect(cv, 26f, -21f, 34f, -3f, 4f, accent);
+        rrect(cv, -30f, -36f, 30f, 12f, 20f, edge);
+        rrect(cv, -29f, -35.5f, 29f, 10f, 19f, SHELL);
+        rrect(cv, -24f, -30f, 24f, 5f, 14f, SCREEN);
+        rrect(cv, -18f, -27f, -4f, -24.5f, 1.2f, 0x2AFFFFFF);
 
         int glow = state == OVERDUE ? 0xFFFF8A7E : CYAN;
         eyeCol = glow;
@@ -432,382 +402,117 @@ final class RobotArt {
 
     private void drawCat(Canvas cv, float t, int state, float open, int lv) {
         float sway = (float) Math.sin(t * 2.4) * 3f;
-        int stripe = dk(FUR, 0.2f);
-        // tail with rings and a cream tip
-        stroke(dk(FUR, 0.1f), 7.5f);
+        int edge = dk(FUR, 0.18f);
+        // tail curling up behind the body
         path.reset();
-        path.moveTo(-12f, 41f);
-        path.quadTo(-42f, 41f + sway * 0.4f, -37f + sway, 19f);
+        path.moveTo(10f, 40f);
+        path.cubicTo(30f, 46f, 40f + sway, 32f, 31f + sway, 20f);
+        stroke(edge, 8.4f);
         cv.drawPath(path, line);
-        stroke(stripe, 7.5f);
-        for (int i = 1; i <= 2; i++) {
-            float k = 0.3f + i * 0.2f;
-            float px = (1 - k) * (1 - k) * -12f + 2 * (1 - k) * k * -42f + k * k * (-37f + sway);
-            float py = (1 - k) * (1 - k) * 41f + 2 * (1 - k) * k * (41f + sway * 0.4f) + k * k * 19f;
-            cv.drawCircle(px, py, 0.4f, line);
+        stroke(FUR, 6.4f);
+        cv.drawPath(path, line);
+        // sitting body and chest
+        blob(cv, -17f, 11f, 17f, 46f, FUR);
+        oval(cv, -9f, 19f, 9f, 39f, CREAM);
+        for (int sg = -1; sg <= 1; sg += 2) {
+            oval(cv, sg * 9f - 7f, 40f, sg * 9f + 7f, 49f, edge);
+            oval(cv, sg * 9f - 6.3f, 40f, sg * 9f + 6.3f, 47.8f, CREAM);
         }
-        dot(cv, -37f + sway, 19f, 3.9f, CREAM);
-        // feet with toe lines
-        oval(cv, -15f, 40f, -2f, 48f, CREAM);
-        oval(cv, 2f, 40f, 15f, 48f, CREAM);
-        stroke(0x33A8641A, 0.9f);
-        cv.drawLine(-8.5f, 44f, -8.5f, 47f, line);
-        cv.drawLine(8.5f, 44f, 8.5f, 47f, line);
-        // body, back stripes, cream chest
-        blob(cv, -18f, 12f, 18f, 46f, FUR);
-        stroke(stripe, 1.8f);
-        cv.drawLine(-17.5f, 24f, -12f, 25f, line);
-        cv.drawLine(-17.8f, 30f, -12.5f, 30.5f, line);
-        cv.drawLine(-17f, 36f, -12.5f, 36f, line);
-        cv.drawLine(17.5f, 24f, 12f, 25f, line);
-        cv.drawLine(17.8f, 30f, 12.5f, 30.5f, line);
-        cv.drawLine(17f, 36f, 12.5f, 36f, line);
-        oval(cv, -9f, 23f, 9f, 43f, CREAM);
+        arms(cv, t, state, FUR, CREAM);
+        neckShadow(cv, 16f);
         if (lv >= 2) {
             stroke(0xFFFF5A5F, 3.4f);
-            r.set(-12f, 6f, 12f, 20f);
-            cv.drawArc(r, 20f, 140f, false, line);
-            dot(cv, 0f, 19.6f, 2.5f, 0xFFFFD04B);
+            r.set(-13f, 3f, 13f, 17f);
+            cv.drawArc(r, 25f, 130f, false, line);
+            dot(cv, 0f, 17f, 2.8f, 0xFFFFD04B);
         }
-        arms(cv, t, state, dk(FUR, 0.1f), CREAM);
-        // paw pads on the mittens
+        // ears: bases sit inside the head
         for (int sg = -1; sg <= 1; sg += 2) {
-            float ax = armX(state), ay = armY(t, state);
-            float hx = sg * (17f + ax * 0.4f);
-            float hy = 20f + (sg > 0 && state != FOCUS && state == IDLE ? 10f - (float) Math.sin(t * 2.0) * 2f : ay);
-            dot(cv, hx, hy + 0.8f, 1.5f, 0x66FF8FA8);
+            softTri(cv, sg * 28f, -15f, sg * 25f, -44f, sg * 6f, -30f, FUR, 5f);
+            softTri(cv, sg * 23f, -24f, sg * 22f, -37f, sg * 13f, -30f, PINK, 3f);
         }
-        neckShadow(cv, 17f);
-        // ears with inner fur
-        for (int s = -1; s <= 1; s += 2) {
-            softTri(cv, s * 27f, -17f, s * 25.5f, -45f, s * 7.5f, -31f, FUR, 4f);
-            softTri(cv, s * 22.5f, -24f, s * 22.5f, -38f, s * 13f, -30.5f, PINK, 2f);
-            stroke(0x88FFE4EC, 0.9f);
-            cv.drawLine(s * 20.5f, -27f, s * 21.5f, -34f, line);
-            cv.drawLine(s * 17.5f, -28f, s * 18f, -33.5f, line);
+        blob(cv, -31f, -35f, 31f, 13f, FUR);
+        stroke(edge, 2.4f);
+        cv.drawLine(0f, -33f, 0f, -26f, line);
+        cv.drawLine(-7f, -32f, -6f, -27f, line);
+        cv.drawLine(7f, -32f, 6f, -27f, line);
+        oval(cv, -12f, -7f, 12f, 8f, CREAM);
+        stroke(0x99704214, 1.1f);
+        for (int sg = -1; sg <= 1; sg += 2) {
+            cv.drawLine(sg * 21f, -1f, sg * 34f, -3f, line);
+            cv.drawLine(sg * 21f, 3f, sg * 33f, 5f, line);
         }
-        // head
-        blob(cv, -30f, -36f, 30f, 13f, FUR);
-        // cheek fluff
-        for (int s = -1; s <= 1; s += 2) {
-            softTri(cv, s * 29.2f, -3f, s * 33.5f, 2f, s * 28f, 5f, FUR, 2f);
-            softTri(cv, s * 28.5f, 4f, s * 32.5f, 9f, s * 26f, 10f, FUR, 2f);
+        face(cv, t, open, -10f, 0.55f, 14f, 18f, 1.1f, true);
+        softTri(cv, -3f, -5.6f, 3f, -5.6f, 0f, -2.6f, NOSE, 1.4f);
+    }
+
+    /** Sitting body, belly, feet and arms shared by the animal characters. */
+    private void animalBody(Canvas cv, float t, int state, int fur, int belly, int paw, int arm) {
+        blob(cv, -17f, 11f, 17f, 46f, fur);
+        oval(cv, -9f, 19f, 9f, 39f, belly);
+        for (int sg = -1; sg <= 1; sg += 2) {
+            oval(cv, sg * 9f - 7f, 40f, sg * 9f + 7f, 49f, dk(paw, 0.18f));
+            oval(cv, sg * 9f - 6.3f, 40f, sg * 9f + 6.3f, 47.8f, paw);
         }
-        // forehead stripes, longer centre one
-        stroke(stripe, 2.2f);
-        cv.drawLine(0f, -34f, 0f, -26f, line);
-        cv.drawLine(-6.5f, -33f, -5.2f, -27.5f, line);
-        cv.drawLine(6.5f, -33f, 5.2f, -27.5f, line);
-        cv.drawLine(-12f, -30.5f, -10.5f, -26.5f, line);
-        cv.drawLine(12f, -30.5f, 10.5f, -26.5f, line);
-        // muzzle and chin
-        oval(cv, -11.5f, -6f, 0.4f, 9f, CREAM);
-        oval(cv, -0.4f, -6f, 11.5f, 9f, CREAM);
-        // whiskers and whisker dots
-        stroke(0xAA8A5516, 1.3f);
-        cv.drawLine(-20.5f, -1f, -33f, -3.5f, line);
-        cv.drawLine(-20.5f, 3f, -33f, 5.5f, line);
-        cv.drawLine(-20f, 6.5f, -31f, 9.5f, line);
-        cv.drawLine(20.5f, -1f, 33f, -3.5f, line);
-        cv.drawLine(20.5f, 3f, 33f, 5.5f, line);
-        cv.drawLine(20f, 6.5f, 31f, 9.5f, line);
-        dot(cv, -7f, 1.6f, 0.7f, 0x55A8641A);
-        dot(cv, -4.6f, 3.2f, 0.7f, 0x55A8641A);
-        dot(cv, 7f, 1.6f, 0.7f, 0x55A8641A);
-        dot(cv, 4.6f, 3.2f, 0.7f, 0x55A8641A);
-        face(cv, t, open, -9f, 0.55f, 14.3f, 16.5f, 1f, true);
-        // nose with a small highlight
-        softTri(cv, -2.8f, -5.6f, 2.8f, -5.6f, 0f, -2.8f, NOSE, 1.2f);
-        dot(cv, -0.7f, -5f, 0.6f, 0x88FFFFFF);
+        arms(cv, t, state, arm, paw);
+        neckShadow(cv, 16f);
     }
 
     private void drawOwl(Canvas cv, float t, int state, float open) {
-        int dark = dk(OWL, 0.2f);
-        int deep = dk(OWL, 0.32f);
-        // feet with three toes each
-        for (int s = -1; s <= 1; s += 2) {
-            oval(cv, s * 6.5f - 4.8f, 43f, s * 6.5f + 4.8f, 49.5f, BEAK);
-            stroke(dk(BEAK, 0.3f), 0.9f);
-            cv.drawLine(s * 6.5f - 1.6f, 45.5f, s * 6.5f - 1.6f, 49f, line);
-            cv.drawLine(s * 6.5f + 1.6f, 45.5f, s * 6.5f + 1.6f, 49f, line);
-        }
-        float sway = (float) Math.sin(t * 2.0) * 3f;
-        float wing = state == FOCUS ? 18f + (float) Math.sin(t * 14.0) * 4f
-                : state == BREAK ? -38f - (float) Math.abs(Math.sin(t * 2.0)) * 10f
-                : state == DONE ? -62f + (float) Math.sin(t * 12.0) * 12f
-                : 8f + sway;
-        // wings with feather lines and a darker tip
-        for (int s = -1; s <= 1; s += 2) {
-            cv.save();
-            cv.rotate(s * wing, s * 18f, 16f);
-            float l = s > 0 ? 15f : -26f, rr = s > 0 ? 26f : -15f;
-            oval(cv, l, 12f, rr, 41f, dark);
-            oval(cv, l + 2f, 30f, rr - 2f, 41f, deep);
-            stroke(0x44000000, 1f);
-            float mid = (l + rr) / 2f;
-            cv.drawLine(mid - 2f, 20f, mid - 2.5f, 38f, line);
-            cv.drawLine(mid + 2f, 20f, mid + 2.5f, 38f, line);
-            cv.restore();
-        }
-        // body with a scalloped belly
-        blob(cv, -22f, 5f, 22f, 48f, OWL);
-        oval(cv, -14f, 19f, 14f, 45f, BELLY);
-        for (int row = 0; row < 4; row++) {
-            float y = 24f + row * 5.6f;
-            int cols = row % 2 == 0 ? 3 : 2;
-            for (int c2 = 0; c2 < cols; c2++) {
-                float x = (c2 - (cols - 1) / 2f) * 7.2f;
-                stroke(0x88C9A97C, 1.4f);
-                r.set(x - 3.2f, y - 2.4f, x + 3.2f, y + 2.6f);
-                cv.drawArc(r, 20f, 140f, false, line);
-            }
-        }
-        // speckles on the sides of the chest
-        dot(cv, -17.5f, 24f, 0.9f, dark);
-        dot(cv, -18.5f, 31f, 0.9f, dark);
-        dot(cv, 17.5f, 24f, 0.9f, dark);
-        dot(cv, 18.5f, 31f, 0.9f, dark);
-        neckShadow(cv, 18f);
-        // ear tufts with inner feather lines
-        for (int s = -1; s <= 1; s += 2) {
-            softTri(cv, s * 27f, -20f, s * 25f, -46f, s * 8.5f, -33f, dark, 4f);
-            stroke(deep, 1.2f);
-            cv.drawLine(s * 23f, -26f, s * 22f, -40f, line);
-            cv.drawLine(s * 18f, -29f, s * 17f, -38f, line);
-        }
-        blob(cv, -30f, -37f, 30f, 12f, OWL);
-        // forehead feather marks and a "V" brow
-        stroke(dk(OWL, 0.2f), 2f);
-        cv.drawLine(-3.4f, -34f, -3.4f, -28f, line);
-        cv.drawLine(3.4f, -34f, 3.4f, -28f, line);
-        cv.drawLine(0f, -35f, 0f, -29.5f, line);
-        stroke(0x55FFFFFF, 1.1f);
-        r.set(-27f, -33f, 27f, 8f);
-        cv.drawArc(r, 200f, 140f, false, line);
-        // facial discs with a darker rim and tiny feather lines
-        for (int s = -1; s <= 1; s += 2) {
-            float cx = s * 11.5f;
-            oval(cv, cx - 12.4f, -22.2f, cx + 12.4f, 4.2f, dk(OWL, 0.14f));
-            oval(cv, cx - 11.4f, -21f, cx + 11.4f, 3f, DISK);
-            stroke(0x33B98558, 0.9f);
-            for (int k = 0; k < 6; k++) {
-                double a = Math.toRadians(-30 + k * 12 + (s > 0 ? 0 : 0));
-                float ex2 = (float) Math.cos(a) * 10.4f, ey2 = (float) Math.sin(a) * 11.6f;
-                cv.drawLine(cx + s * ex2 * 0.82f, -9f + ey2 * 0.82f, cx + s * ex2, -9f + ey2, line);
-            }
-            // ring around each eye
-            stroke(0x44B98558, 1.3f);
-            cv.drawCircle(cx, -9f, 7.4f, line);
-        }
+        animalBody(cv, t, state, OWL, BELLY, BEAK, OWL);
+        for (int sg = -1; sg <= 1; sg += 2) softTri(cv, sg * 29f, -18f, sg * 27f, -43f, sg * 9f, -32f, OWL, 5f);
+        blob(cv, -31f, -35f, 31f, 13f, OWL);
+        oval(cv, -25f, -24f, 2f, 6f, DISK);
+        oval(cv, -2f, -24f, 25f, 6f, DISK);
         blushCol = 0x66FF7A8C;
         face(cv, t, open, -9f, 0.55f, 11.5f, 17f, 1.45f, false);
-        // beak with a darker lower half and highlight
-        tri(cv, -3.6f, -6.5f, 3.6f, -6.5f, 0f, 1f, BEAK);
-        stroke(BEAK, 1.6f);
-        cv.drawPath(path, line);
-        tri(cv, -2.2f, -3.2f, 2.2f, -3.2f, 0f, 1f, dk(BEAK, 0.15f));
-        dot(cv, -0.9f, -5.2f, 0.7f, 0x99FFFFFF);
+        softTri(cv, -4f, -3f, 4f, -3f, 0f, 4f, BEAK, 2f);
     }
 
     private void drawBunny(Canvas cv, float t, int state, float open) {
-        float sway = (float) Math.sin(t * 2.0) * 3f;
-        float droop = state == OVERDUE ? 28f : state == PAUSED ? 20f : state == DONE ? 4f + (float) Math.sin(t * 10.0) * 7f
-                : state == FOCUS ? 3f : 7f + sway;
-        // fluffy tail behind the body
-        for (int i = 0; i < 6; i++) {
-            double a = i * Math.PI / 3.0;
-            dot(cv, 13f + (float) Math.cos(a) * 3.2f, 41f + (float) Math.sin(a) * 3.2f, 3.4f, 0xFFFFFFFF);
+        dot(cv, 17f, 37f, 7f, dk(BUN, 0.08f));
+        animalBody(cv, t, state, BUN, CREAM, BUN, BUN);
+        for (int sg = -1; sg <= 1; sg += 2) {
+            oval(cv, sg * 13f - 8f, -54f, sg * 13f + 8f, -18f, dk(BUN, 0.14f));
+            oval(cv, sg * 13f - 7f, -53f, sg * 13f + 7f, -18f, BUN);
+            oval(cv, sg * 13f - 3.5f, -47f, sg * 13f + 3.5f, -26f, PINK);
         }
-        dot(cv, 13f, 41f, 3.4f, 0xFFFFF4F8);
-        // long ears with a folded tip and inner fur
-        for (int s = -1; s <= 1; s += 2) {
-            cv.save();
-            cv.rotate(s * droop, s * 14f, -29f);
-            blob(cv, s * 16f - 6.8f, -56f, s * 16f + 6.8f, -24f, BUN);
-            oval(cv, s * 16f - 4f, -52f, s * 16f + 4f, -28f, BUN_IN);
-            oval(cv, s * 16f - 2.4f, -48f, s * 16f + 2.4f, -31f, dk(BUN_IN, 0.1f));
-            stroke(0x66FFFFFF, 1f);
-            cv.drawLine(s * 16f - 1.2f, -49f, s * 16f - 1.2f, -35f, line);
-            // soft fold shadow near the tip
-            oval(cv, s * 16f - 5.6f, -56f, s * 16f + 5.6f, -51.5f, 0x14000000);
-            cv.restore();
-        }
-        // feet with toes and pads
-        for (int s = -1; s <= 1; s += 2) {
-            oval(cv, s > 0 ? 1.5f : -16f, 41f, s > 0 ? 16f : -1.5f, 49f, BUN);
-            oval(cv, s > 0 ? 1.5f : -16f, 45f, s > 0 ? 16f : -1.5f, 49f, dk(BUN, 0.12f));
-            oval(cv, s * 8.7f - 2.8f, 44.2f, s * 8.7f + 2.8f, 47.6f, BUN_IN);
-            dot(cv, s * 8.7f - 2.6f, 43.6f, 0.9f, BUN_IN);
-            dot(cv, s * 8.7f, 43f, 0.9f, BUN_IN);
-            dot(cv, s * 8.7f + 2.6f, 43.6f, 0.9f, BUN_IN);
-        }
-        blob(cv, -17f, 13f, 17f, 46f, BUN);
-        oval(cv, -8.5f, 25f, 8.5f, 42f, 0xFFFFD3E0);
-        // soft fur tufts on the chest
-        stroke(0x55FFFFFF, 1.1f);
-        cv.drawLine(-3f, 28f, -2f, 31f, line);
-        cv.drawLine(0f, 27f, 0f, 31f, line);
-        cv.drawLine(3f, 28f, 2f, 31f, line);
-        arms(cv, t, state, dk(BUN, 0.1f), BUN);
-        neckShadow(cv, 17f);
-        blob(cv, -29f, -35f, 29f, 13f, BUN);
-        // head tuft between the ears
-        softTri(cv, -3f, -34.5f, 0f, -40f, 3f, -34.5f, BUN, 1.6f);
-        // cheeks puff and muzzle
-        oval(cv, -22f, -2f, -8f, 11f, 0xFFFFF4F7);
-        oval(cv, 8f, -2f, 22f, 11f, 0xFFFFF4F7);
-        oval(cv, -7.5f, -6f, 7.5f, 7f, 0xFFFFF8FA);
-        // whisker dots and thin whiskers
-        stroke(0x66C48BA0, 1f);
-        cv.drawLine(-22f, 2f, -31f, 0.5f, line);
-        cv.drawLine(-22f, 5f, -31f, 6f, line);
-        cv.drawLine(22f, 2f, 31f, 0.5f, line);
-        cv.drawLine(22f, 5f, 31f, 6f, line);
+        blob(cv, -30f, -33f, 30f, 13f, BUN);
         face(cv, t, open, -9f, 0.55f, 14.3f, 16.5f, 1f, true);
-        // two front teeth for the happy / love mouths
-        if (mood == M_HAPPY || mood == M_BLISS || mood == M_LOVE) {
-            float ty = -9f + 10.5f * 0.55f + 9f * 0.55f;
-            if (mood == M_HAPPY) {
-                rrect(cv, -1.9f, ty - 0.2f, -0.15f, ty + 2.4f, 0.8f, 0xFFFFFFFF);
-                rrect(cv, 0.15f, ty - 0.2f, 1.9f, ty + 2.4f, 0.8f, 0xFFFFFFFF);
-            }
-        }
-        // heart-shaped nose with a highlight
-        oval(cv, -2.4f, -5.7f, 2.4f, -3f, NOSE);
-        dot(cv, -0.8f, -5f, 0.5f, 0xAAFFFFFF);
+        softTri(cv, -3f, -5.6f, 3f, -5.6f, 0f, -2.6f, NOSE, 1.4f);
     }
 
     private void drawPanda(Canvas cv, float t, int state, float open) {
-        // ears with inner grey
-        for (int s = -1; s <= 1; s += 2) {
-            dot(cv, s * 21.5f, -29.5f, 9f, BLACK);
-            dot(cv, s * 21.5f, -28.5f, 4.6f, 0xFF565A68);
-        }
-        // feet with pads
-        for (int s = -1; s <= 1; s += 2) {
-            oval(cv, s > 0 ? 2.5f : -15f, 40f, s > 0 ? 15f : -2.5f, 48.5f, BLACK);
-            oval(cv, s * 8.7f - 3.6f, 43.4f, s * 8.7f + 3.6f, 47.4f, 0xFF565A68);
-            dot(cv, s * 8.7f - 2.6f, 42.6f, 0.9f, 0xFF565A68);
-            dot(cv, s * 8.7f, 42f, 0.9f, 0xFF565A68);
-            dot(cv, s * 8.7f + 2.6f, 42.6f, 0.9f, 0xFF565A68);
-        }
-        blob(cv, -18f, 12f, 18f, 46f, PANDA);
-        // black shoulder band across the upper chest, like a real panda
-        cv.save();
-        r.set(-18f, 12f, 18f, 46f);
-        path.reset();
-        path.addOval(r, Path.Direction.CW);
-        cv.clipPath(path);
-        rrect(cv, -20f, 14f, 20f, 22f, 4f, BLACK);
-        cv.restore();
-        oval(cv, -10f, 24f, 10f, 43f, 0xFFF3F4F8);
-        stroke(0x22000000, 1f);
-        cv.drawLine(-4f, 32f, -3f, 35f, line);
-        cv.drawLine(0f, 31f, 0f, 35f, line);
-        cv.drawLine(4f, 32f, 3f, 35f, line);
-        arms(cv, t, state, BLACK, BLACK);
-        // paw pads on the hands
-        for (int sg = -1; sg <= 1; sg += 2) {
-            float ax = armX(state), ay = armY(t, state);
-            float hx = sg * (17f + ax * 0.4f);
-            float hy = 20f + (sg > 0 && state == IDLE ? 10f - (float) Math.sin(t * 2.0) * 2f : ay);
-            dot(cv, hx, hy + 0.7f, 1.6f, 0xFF565A68);
-        }
-        neckShadow(cv, 17f);
-        blob(cv, -30f, -36f, 30f, 13f, PANDA);
-        // fur tuft on the forehead and cheek fluff
-        softTri(cv, -3f, -35f, 0f, -39f, 3f, -35f, PANDA, 1.4f);
-        for (int s = -1; s <= 1; s += 2) {
-            softTri(cv, s * 29.2f, -2f, s * 33f, 3f, s * 28f, 5.5f, PANDA, 2f);
-            softTri(cv, s * 28.5f, 5f, s * 32f, 10f, s * 26f, 10.5f, PANDA, 2f);
-        }
-        // tilted eye patches, with a soft inner shine
-        for (int s = -1; s <= 1; s += 2) {
-            cv.save();
-            cv.rotate(-s * 20f, s * 14.5f, -9f);
-            oval(cv, s * 14.5f - 6.6f, -18f, s * 14.5f + 6.6f, -0.2f, BLACK);
-            oval(cv, s * 14.5f - 4.6f, -15.5f, s * 14.5f + 1.5f, -9.5f, 0x14FFFFFF);
-            cv.restore();
-        }
+        animalBody(cv, t, state, PANDA, PANDA, BLACK, BLACK);
+        dot(cv, -23f, -29f, 10f, BLACK);
+        dot(cv, 23f, -29f, 10f, BLACK);
+        blob(cv, -31f, -35f, 31f, 13f, PANDA);
+        oval(cv, -23f, -18f, -6f, 1f, BLACK);
+        oval(cv, 6f, -18f, 23f, 1f, BLACK);
         eyeCol = 0xFFFFFFFF;
-        eyeHi = 0;
         browCol = 0xFFFFFFFF;
         heartCol = 0xFFFF8FB0;
-        // grey muzzle behind the nose and mouth
-        oval(cv, -8f, -6.5f, 8f, 8f, 0xFFF1F2F6);
         face(cv, t, open, -9f, 0.55f, 14.5f, 20f, 1f, true);
-        // rounded nose with a highlight
-        softTri(cv, -3.2f, -6.4f, 3.2f, -6.4f, 0f, -2.8f, BLACK, 2f);
-        dot(cv, -1f, -5.6f, 0.6f, 0x88FFFFFF);
+        softTri(cv, -3f, -4.5f, 3f, -4.5f, 0f, -1.8f, BLACK, 1.6f);
     }
 
     private void drawFox(Canvas cv, float t, int state, float open) {
-        float sway = (float) Math.sin(t * 2.4) * 4f;
-        // bushy tail: orange base, lighter inner fur, white tip, curved fur marks
-        cv.save();
-        cv.rotate(-28f + sway, -14f, 42f);
-        blob(cv, -50f, 31f, -11f, 52f, FOX);
-        oval(cv, -44f, 36f, -17f, 49f, 0x44FFD9B8);
-        oval(cv, -50f, 31f, -38f, 52f, FOX_WHITE);
-        oval(cv, -50f, 47f, -38f, 52f, dk(FOX_WHITE, 0.08f));
-        stroke(dk(FOX, 0.2f), 1.1f);
-        r.set(-39f, 35f, -26f, 47f);
-        cv.drawArc(r, 200f, 120f, false, line);
-        r.set(-34f, 38f, -18f, 50f);
-        cv.drawArc(r, 200f, 120f, false, line);
-        // zig-zag edge between orange and white tip
-        softTri(cv, -39f, 33f, -36f, 40f, -42f, 40f, FOX_WHITE, 1.2f);
-        softTri(cv, -39f, 42f, -36f, 48f, -42f, 48f, FOX_WHITE, 1.2f);
-        cv.restore();
-        // dark stockings on the feet
-        oval(cv, -14f, 40f, -2f, 48.5f, FOX_DARK);
-        oval(cv, 2f, 40f, 14f, 48.5f, FOX_DARK);
-        blob(cv, -17f, 13f, 17f, 46f, FOX);
-        // cream chest with a pointed top
-        oval(cv, -9f, 23f, 9f, 44f, FOX_WHITE);
-        softTri(cv, -8f, 22f, 8f, 22f, 0f, 29f, FOX_WHITE, 2f);
-        // little dark leg stripes above the feet
-        stroke(dk(FOX, 0.25f), 1.6f);
-        cv.drawLine(-14f, 38f, -9f, 39f, line);
-        cv.drawLine(14f, 38f, 9f, 39f, line);
-        arms(cv, t, state, dk(FOX, 0.1f), FOX_DARK);
-        neckShadow(cv, 17f);
-        // ears: orange shell, dark outer tips, cream inner with fur lines
-        for (int s = -1; s <= 1; s += 2) {
-            softTri(cv, s * 27.5f, -17f, s * 26f, -50f, s * 7.5f, -31f, FOX, 4f);
-            softTri(cv, s * 25.5f, -35f, s * 26f, -50f, s * 15.5f, -39f, FOX_DARK, 3f);
-            softTri(cv, s * 22.5f, -24f, s * 22.5f, -39f, s * 13f, -30f, FOX_WHITE, 2f);
-            stroke(0x33C98A5E, 0.9f);
-            cv.drawLine(s * 20.5f, -27f, s * 21.5f, -35f, line);
-            cv.drawLine(s * 17f, -28f, s * 18f, -34f, line);
+        path.reset();
+        path.moveTo(10f, 39f);
+        path.quadTo(36f, 46f, 33f, 24f);
+        stroke(dk(FOX, 0.1f), 13f);
+        cv.drawPath(path, line);
+        dot(cv, 33f, 23f, 6.5f, FOX_WHITE);
+        animalBody(cv, t, state, FOX, FOX_WHITE, FOX_DARK, FOX);
+        for (int sg = -1; sg <= 1; sg += 2) {
+            softTri(cv, sg * 29f, -14f, sg * 29f, -48f, sg * 6f, -30f, FOX, 5f);
+            softTri(cv, sg * 24f, -25f, sg * 25f, -40f, sg * 14f, -30f, FOX_DARK, 3f);
         }
-        blob(cv, -30f, -35f, 30f, 13f, FOX);
-        // forehead shading and tiny brow dots
-        oval(cv, -8f, -33f, 8f, -26f, dk(FOX, 0.1f));
-        dot(cv, -9f, -22f, 1f, 0xFFFFE2CC);
-        dot(cv, 9f, -22f, 1f, 0xFFFFE2CC);
-        // white cheek tufts: pointy fur on both sides of the face
-        for (int s = -1; s <= 1; s += 2) {
-            softTri(cv, s * 29f, -4f, s * 36f, 4f, s * 25f, 8f, FOX_WHITE, 2.2f);
-            softTri(cv, s * 27f, 4f, s * 34f, 12f, s * 22f, 12.5f, FOX_WHITE, 2.2f);
-            softTri(cv, s * 24f, 9f, s * 28f, 16f, s * 18f, 14f, FOX_WHITE, 2f);
-        }
-        // white muzzle and chin
-        oval(cv, -22.5f, -4f, 0f, 12.5f, FOX_WHITE);
-        oval(cv, 0f, -4f, 22.5f, 12.5f, FOX_WHITE);
-        oval(cv, -7f, 8f, 7f, 14f, FOX_WHITE);
-        // whisker dots and thin whiskers
-        dot(cv, -9f, 1.2f, 0.7f, 0x44B07A5A);
-        dot(cv, -6.6f, 2.8f, 0.7f, 0x44B07A5A);
-        dot(cv, 9f, 1.2f, 0.7f, 0x44B07A5A);
-        dot(cv, 6.6f, 2.8f, 0.7f, 0x44B07A5A);
-        stroke(0x55B07A5A, 1f);
-        cv.drawLine(-22f, 0f, -29f, -1.5f, line);
-        cv.drawLine(22f, 0f, 29f, -1.5f, line);
+        blob(cv, -31f, -35f, 31f, 13f, FOX);
+        oval(cv, -27f, -8f, 2f, 11f, FOX_WHITE);
+        oval(cv, -2f, -8f, 27f, 11f, FOX_WHITE);
         face(cv, t, open, -9f, 0.55f, 14.3f, 16.5f, 1f, true);
-        // rounded dark nose with a highlight
-        softTri(cv, -3f, -5.9f, 3f, -5.9f, 0f, -2.6f, INK, 1.8f);
-        dot(cv, -0.9f, -5.3f, 0.6f, 0x88FFFFFF);
+        softTri(cv, -3f, -5.6f, 3f, -5.6f, 0f, -2.6f, BLACK, 1.4f);
     }
 
     private void drawAccessories(Canvas cv, int state, int ch, int acc) {

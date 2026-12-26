@@ -319,7 +319,7 @@ final class WeekGridView extends View {
             rects[i] = new RectF();
             colors[i] = b.color(c);
             col[i] = dayIndex[b.day];
-            lecture[i] = b.type == Block.LECTURE;
+            lecture[i] = Block.isClass(b.type);
             review[i] = b.type == Block.REVIEW;
             titleRaw[i] = b.title(c);
             titleFit[i] = titleRaw[i];

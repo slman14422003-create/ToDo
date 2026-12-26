@@ -246,7 +246,7 @@ final class Notif {
     static void block(Context c, Block bl) {
         int lead = Store.i(c, "p_lead", 10);
         boolean sound = Store.b(c, "p_sound", true);
-        String what = bl.type == Block.LECTURE ? "محاضرة" : bl.type == Block.REVIEW ? "مراجعة" : "جلسة دراسة";
+        String what = Block.isClass(bl.type) ? Block.TYPES[bl.type] : bl.type == Block.REVIEW ? "مراجعة" : "جلسة دراسة";
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH_PLAN)
                 .setSmallIcon(R.drawable.ic_calendar)
                 .setContentTitle(what + " " + bl.title(c))

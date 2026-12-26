@@ -328,7 +328,7 @@ final class MoreTab extends TabView {
         LinearLayout g2 = Ui.group(c);
         Ui.addRow(g2, Ui.row(c, R.drawable.ic_chart, R.color.accent, "إحصائياتي", null, true, v -> open(c, StatsActivity.class)), true);
         Ui.addRow(g2, Ui.row(c, R.drawable.ic_book, R.color.violet, "موادي", Fmt.n(c, String.valueOf(Subject.all(c).size())), true, v -> open(c, SubjectsActivity.class)), true);
-        Ui.addRow(g2, new Forms.Stepper(c, "هدف الدراسة اليومي (دقيقة)", Store.i(c, "goal_min", 120), 15, 1440, 15, "دقيقة",
+        Ui.addRow(g2, new Forms.Stepper(c, "هدف الدراسة اليومي (ساعات)", Store.i(c, "goal_min", 120), 30, 960, 30, "ساعة",
                 v -> {
                     Store.putI(c, "goal_min", v);
                     Bus.changed();

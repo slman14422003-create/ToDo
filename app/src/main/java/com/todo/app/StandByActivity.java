@@ -30,7 +30,7 @@ import java.util.Locale;
 /** StandBy: a dark full-screen clock for the timer that also shows over the lock screen. Swipe changes the face, tap shows controls. */
 public class StandByActivity extends BaseActivity {
     static final String KEY_STYLE = "sb_style", KEY_AUTO = "sb_auto";
-    static final String[] STYLE_NAMES = {"أرقام كبيرة", "حلقة", "قرص", "ليلي", "روبوت", "ساعة عقارب", "ساعة رملية", "نبات", "بسيط"};
+    static final String[] STYLE_NAMES = {"أرقام كبيرة", "حلقة", "قرص", "ليلي", "روبوت", "ساعة عقارب", "ساعة رملية", "نبات", "بسيط", "آيفون"};
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private StandByView face;
@@ -220,6 +220,7 @@ public class StandByActivity extends BaseActivity {
             }
         });
         root.setOnTouchListener((v, ev) -> gd.onTouchEvent(ev));
+        root.setAlpha(Store.i(this, "sb_bright", 100) / 100f);
         setContentView(root);
 
         try {

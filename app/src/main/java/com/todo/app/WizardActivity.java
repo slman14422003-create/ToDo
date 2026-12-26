@@ -393,7 +393,7 @@ public class WizardActivity extends BaseActivity {
 
         controls.addView(Ui.sectionTitle(this, "هدف الدراسة اليومي"));
         LinearLayout goalGroup = Ui.group(this);
-        goalGroup.addView(new Forms.Stepper(this, "عدد الدقائق", Store.i(this, "goal_min", 120), 15, 1440, 15, "دقيقة",
+        goalGroup.addView(new Forms.Stepper(this, "عدد الساعات", Store.i(this, "goal_min", 120), 30, 960, 30, "ساعة",
                 v -> Store.putI(this, "goal_min", v)).view);
         controls.addView(goalGroup);
     }
@@ -621,7 +621,7 @@ public class WizardActivity extends BaseActivity {
             int a = c[1] * 60, z = a + 60;
             Block left = null, right = null;
             for (Block b : all) {
-                if (b.type != Block.LECTURE || b.day != c[0] || b.subjectId != sid) continue;
+                if (!Block.isClass(b.type) || b.day != c[0] || b.subjectId != sid) continue;
                 if (b.end == a) left = b;
                 if (b.start == z) right = b;
             }
@@ -650,7 +650,7 @@ public class WizardActivity extends BaseActivity {
         int a = hour * 60, z = a + 60;
         List<Block> out = new ArrayList<>();
         for (Block b : Block.all(this)) {
-            if (b.type == Block.LECTURE && b.day == day && b.start < z && b.end > a) {
+            if (Block.isClass(b.type) && b.day == day && b.start < z && b.end > a) {
                 Block r = null;
                 if (b.end > z) {
                     r = b.copy();
@@ -756,7 +756,7 @@ public class WizardActivity extends BaseActivity {
 
     private void generate() {
         List<Block> base = new ArrayList<>();
-        for (Block b : Block.all(this)) if (b.type == Block.LECTURE || b.type == Block.OTHER) base.add(b);
+        for (Block b : Block.all(this)) if (Block.isClass(b.type) || b.type == Block.OTHER) base.add(b);
         previewBase = base.size();
         preview = buildPlan(this, base, rot);
     }
@@ -1065,7 +1065,7 @@ public class WizardActivity extends BaseActivity {
                 }
             }
             for (Block b : Block.all(getContext())) {
-                if (b.type != Block.LECTURE) continue;
+                if (!Block.isClass(b.type)) continue;
                 for (int d = 0; d < COLS; d++) {
                     if (days[d] != b.day) continue;
                     for (int r = 0; r < ROWS; r++) {

@@ -71,6 +71,16 @@ public class StandBySettingsActivity extends SheetActivity {
                     Store.putI(this, "sb_color", COLORS[w]);
                     render();
                 })), true);
+        final int[] levels = {100, 75, 50, 30};
+        final String[] levelNames = {"100%", "75%", "50%", "30%"};
+        int found = 0;
+        for (int k = 0; k < levels.length; k++) if (levels[k] == Store.i(this, "sb_bright", 100)) found = k;
+        final int brightCur = found;
+        Ui.addRow(g1, Ui.row(this, R.drawable.ic_clock, R.color.warn, "سطوع العرض", levelNames[brightCur], true,
+                v -> Pick.choose(this, "سطوع العرض", levelNames, brightCur, w -> {
+                    Store.putI(this, "sb_bright", levels[w]);
+                    render();
+                })), true);
         final int fontCur = Math.max(0, Math.min(FONTS.length - 1, Store.i(this, "sb_font", 0)));
         Ui.addRow(g1, Ui.row(this, R.drawable.ic_edit, R.color.info, "الخط", FONTS[fontCur], true,
                 v -> Pick.choose(this, "الخط", FONTS, fontCur, w -> {

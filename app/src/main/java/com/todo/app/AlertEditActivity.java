@@ -1,6 +1,5 @@
 package com.todo.app;
 
-import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.EditText;
@@ -135,11 +134,11 @@ public class AlertEditActivity extends SheetActivity {
 
     private void pickTime(boolean from) {
         int cur = from ? a.from : a.to;
-        new TimePickerDialog(this, (view, h, m) -> {
+        Picker.time(this, cur / 60, cur % 60, null, null, (h, m) -> {
             if (from) a.from = h * 60 + m;
             else a.to = h * 60 + m;
             buildDyn();
-        }, cur / 60, cur % 60, Fmt.is24(this)).show();
+        });
     }
 
     private void save() {

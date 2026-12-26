@@ -16,7 +16,7 @@ import android.view.View;
 
 /** StandBy faces for the timer: big digits, ring, tick dial and a dim red night face. */
 final class StandByView extends View {
-    static final int DIGITAL = 0, RING = 1, DIAL = 2, NIGHT = 3, ROBOT = 4, ANALOG = 5, SAND = 6, PLANT = 7, MINIMAL = 8, COUNT = 9;
+    static final int DIGITAL = 0, RING = 1, DIAL = 2, NIGHT = 3, ROBOT = 4, ANALOG = 5, SAND = 6, PLANT = 7, MINIMAL = 8, IPHONE = 9, COUNT = 10;
     private static final int ORANGE = 0xFFFF9F0A, GREEN = 0xFF30D158, RED = 0xCCFF453A, GREY = 0xFF8E8E93, TRACK = 0x26FFFFFF;
 
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -309,6 +309,23 @@ final class StandByView extends View {
         float capH = capH();
         float side = Math.min(w, avail);
         switch (style) {
+            case IPHONE: {
+                // large bold clock with a rounded widget underneath, like a lock screen
+                int tint = accentColor != 0 ? accentColor : 0xFFFFFFFF;
+                float sz = fit(c, time, cx, ctop + avail * 0.3f, w * 0.92f, Math.min(h * 0.6f, avail * 0.5f),
+                        tint, tf(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)));
+                float top = Math.min(ctop + avail * 0.3f + sz * 0.62f, cbot - Ui.dpf(ctx, 64));
+                float half = Math.min(w * 0.4f, Ui.dpf(ctx, 170));
+                card.setColor(0x1FFFFFFF);
+                c.drawRoundRect(cx - half, top, cx + half, top + Ui.dpf(ctx, 60), Ui.dpf(ctx, 22), Ui.dpf(ctx, 22), card);
+                line(c, label, cx, top + Ui.dpf(ctx, 22), 0xFFFFFFFF, 15);
+                float left = cx - half + Ui.dpf(ctx, 20), span = 2 * half - Ui.dpf(ctx, 40), y = top + Ui.dpf(ctx, 44);
+                card.setColor(TRACK);
+                c.drawRoundRect(left, y, left + span, y + Ui.dpf(ctx, 5), Ui.dpf(ctx, 3), Ui.dpf(ctx, 3), card);
+                card.setColor(accentOr(ORANGE));
+                c.drawRoundRect(left, y, left + span * progress, y + Ui.dpf(ctx, 5), Ui.dpf(ctx, 3), Ui.dpf(ctx, 3), card);
+                break;
+            }
             case ROBOT: {
                 float r = Math.min(side * 0.34f, (avail - capH) / 2.8f);
                 float cy0 = ctop + (avail - (2.8f * r + capH)) / 2f + 1.1f * r;

@@ -1,6 +1,5 @@
 package com.todo.app;
 
-import android.app.DatePickerDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -467,7 +466,7 @@ final class PlanTab extends TabView {
     static void pickExamDate(final Context c, final Subject s, final int examId, final Runnable after) {
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DAY_OF_MONTH, 7);
-        DatePickerDialog d = new DatePickerDialog(c, (view, y, m, day) -> {
+        Picker.date(c, cal.getTimeInMillis(), System.currentTimeMillis(), null, null, (y, m, day) -> {
             Calendar x = Calendar.getInstance();
             x.set(y, m, day, 0, 0, 0);
             x.set(Calendar.MILLISECOND, 0);
@@ -477,9 +476,7 @@ final class PlanTab extends TabView {
             e.date = x.getTimeInMillis();
             Exam.save(c, e);
             if (after != null) after.run();
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
-        d.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
-        d.show();
+        });
     }
 
     // ------------------------------------------------------------------ rendering
@@ -532,7 +529,7 @@ final class PlanTab extends TabView {
             header.setSubtitle("");
         } else {
             int study = 0;
-            for (Block b : blocks) if (b.type != Block.LECTURE && b.type != Block.OTHER) study += b.end - b.start;
+            for (Block b : blocks) if (!Block.isClass(b.type) && b.type != Block.OTHER) study += b.end - b.start;
             header.setSubtitle(Fmt.n(c, "وقت الدراسة بالأسبوع: " + Fmt.dur(study)));
         }
 
@@ -880,7 +877,7 @@ final class PlanTab extends TabView {
         TextView time = Ui.tabular(Ui.text(c, Fmt.n(c, b.range(c)), 18, R.color.text_primary));
         time.setTypeface(Ui.medium());
         top.addView(time, new LinearLayout.LayoutParams(0, -2, 1f));
-        int tc = b.type == Block.LECTURE ? Ui.color(c, R.color.info)
+        int tc = Block.isClass(b.type) ? Ui.color(c, R.color.info)
                 : b.type == Block.REVIEW ? Ui.color(c, R.color.violet) : Ui.color(c, R.color.accent);
         TextView badge = new TextView(c);
         badge.setText(Block.TYPES[b.type]);
@@ -1008,7 +1005,7 @@ final class PlanTab extends TabView {
             int sid = en.getKey();
             int col = sid > 0 ? Subject.color(c, sid) : Ui.color(c, R.color.text_hint);
             int study = 0;
-            for (Block b : en.getValue()) if (b.type != Block.LECTURE) study += b.end - b.start;
+            for (Block b : en.getValue()) if (!Block.isClass(b.type)) study += b.end - b.start;
             LinearLayout card = new LinearLayout(c);
             card.setOrientation(VERTICAL);
             card.setBackground(Ui.rect(Ui.color(c, R.color.surface), Ui.dpf(c, Ui.T.R_BTN)));

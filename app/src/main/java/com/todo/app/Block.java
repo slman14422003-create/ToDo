@@ -15,14 +15,16 @@ import java.util.List;
 /** One weekly block of the university study plan: a lecture, a study session, a review or something else. */
 final class Block {
     static final int LECTURE = 0, STUDY = 1, REVIEW = 2, OTHER = 3;
-    static final String[] TYPES = {"محاضرة", "دراسة", "مراجعة", "أخرى"};
+    static final String[] TYPES = {"محاضرة", "دراسة", "مراجعة", "أخرى", "عملي", "مناقشة"};
+    /** Lecture, lab and discussion are all fixed university classes. */
+    static boolean isClass(int type) { return type == LECTURE || type >= 4; }
 
     int id;
     int day = Calendar.SATURDAY;   // Calendar day-of-week
     int start = 16 * 60, end = 17 * 60;  // minutes of day
     int subjectId;
     int type = STUDY;
-    String note = "";
+    String note = "", room = "", teacher = "";
 
     private static List<Block> cache;
     private static long cacheVer = -1;
@@ -36,6 +38,8 @@ final class Block {
         b.subjectId = subjectId;
         b.type = type;
         b.note = note;
+        b.room = room;
+        b.teacher = teacher;
         return b;
     }
 
@@ -70,6 +74,8 @@ final class Block {
             b.subjectId = o.optInt("sb");
             b.type = o.optInt("t", STUDY);
             b.note = o.optString("n");
+            b.room = o.optString("room");
+            b.teacher = o.optString("teacher");
             out.add(b);
         }
         return out;
@@ -146,6 +152,8 @@ final class Block {
                 o.put("sb", b.subjectId);
                 o.put("t", b.type);
                 o.put("n", b.note);
+                o.put("room", b.room);
+                o.put("teacher", b.teacher);
                 a.put(o);
             }
         } catch (JSONException ignored) {
@@ -201,6 +209,7 @@ final class Block {
     String title(Context c) {
         String s = Subject.name(c, subjectId);
         if (s.isEmpty()) s = note.isEmpty() ? TYPES[type] : note;
+        if (!room.isEmpty()) s += " · " + room;
         return s;
     }
 
@@ -223,7 +232,7 @@ final class Block {
         Block best = null;
         int bestD = Integer.MAX_VALUE;
         for (Block b : all(c)) {
-            if (!includeLectures && b.type == LECTURE) continue;
+            if (!includeLectures && Block.isClass(b.type)) continue;
             int d = minutesUntil(b);
             if (d < bestD) {
                 bestD = d;
@@ -309,6 +318,8 @@ final class Block {
         x.subjectId = subjectId;
         x.type = type;
         x.note = note;
+        x.room = room;
+        x.teacher = teacher;
         return x;
     }
 
